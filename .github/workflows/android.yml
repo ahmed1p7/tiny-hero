@@ -44,6 +44,10 @@ jobs:
       - name: Import project
         run: |
           set -euo pipefail
+          # Godot writes the global class cache (class_name declarations) during
+          # the first import pass, so those names only resolve on the second one.
+          # The first pass is a warm-up, the second one has to be clean.
+          godot --headless --path . --import > warmup.log 2>&1 || true
           godot --headless --path . --import 2>&1 | tee import.log
           if grep -qE "SCRIPT ERROR|Failed to load script|Parse Error" import.log; then
             echo "::error::Godot reported script errors - see the log above"
@@ -204,6 +208,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p builds
+          godot --headless --path . --import > warmup.log 2>&1 || true
           godot --headless --path . --import 2>&1 | tee import.log
           if grep -qE "SCRIPT ERROR|Failed to load script" import.log; then
             echo "::error::Godot reported script errors"
