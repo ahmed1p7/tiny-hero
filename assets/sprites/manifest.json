@@ -1,0 +1,366 @@
+{
+ "knight": [
+  64,
+  48
+ ],
+ "mage": [
+  64,
+  48
+ ],
+ "hunter": [
+  64,
+  48
+ ],
+ "slime": [
+  64,
+  48
+ ],
+ "bat": [
+  64,
+  48
+ ],
+ "skeleton": [
+  64,
+  48
+ ],
+ "orc": [
+  64,
+  48
+ ],
+ "ghost": [
+  64,
+  48
+ ],
+ "warlock": [
+  64,
+  48
+ ],
+ "spider_queen": [
+  64,
+  64
+ ],
+ "sand_golem": [
+  64,
+  64
+ ],
+ "frost_giant": [
+  64,
+  64
+ ],
+ "ancient_dragon": [
+  64,
+  64
+ ],
+ "portrait_knight": [
+  42,
+  24
+ ],
+ "portrait_mage": [
+  42,
+  24
+ ],
+ "portrait_hunter": [
+  42,
+  24
+ ],
+ "icon_sword": [
+  16,
+  16
+ ],
+ "icon_sword_ev": [
+  16,
+  16
+ ],
+ "icon_fireball": [
+  16,
+  16
+ ],
+ "icon_fireball_ev": [
+  16,
+  16
+ ],
+ "icon_arrows": [
+  16,
+  16
+ ],
+ "icon_arrows_ev": [
+  16,
+  16
+ ],
+ "icon_lightning": [
+  16,
+  16
+ ],
+ "icon_lightning_ev": [
+  16,
+  16
+ ],
+ "icon_orbit": [
+  16,
+  16
+ ],
+ "icon_orbit_ev": [
+  16,
+  16
+ ],
+ "icon_axe": [
+  16,
+  16
+ ],
+ "icon_axe_ev": [
+  16,
+  16
+ ],
+ "icon_ice": [
+  16,
+  16
+ ],
+ "icon_ice_ev": [
+  16,
+  16
+ ],
+ "icon_poison": [
+  16,
+  16
+ ],
+ "icon_poison_ev": [
+  16,
+  16
+ ],
+ "icon_p_might": [
+  16,
+  16
+ ],
+ "icon_p_haste": [
+  16,
+  16
+ ],
+ "icon_p_boots": [
+  16,
+  16
+ ],
+ "icon_p_vitality": [
+  16,
+  16
+ ],
+ "ui_heart": [
+  16,
+  16
+ ],
+ "icon_p_regen": [
+  16,
+  16
+ ],
+ "icon_p_magnet": [
+  16,
+  16
+ ],
+ "icon_p_area": [
+  16,
+  16
+ ],
+ "icon_p_luck": [
+  16,
+  16
+ ],
+ "icon_ult_whirl": [
+  16,
+  16
+ ],
+ "icon_ult_meteor": [
+  16,
+  16
+ ],
+ "icon_ult_rain": [
+  16,
+  16
+ ],
+ "icon_reroll": [
+  16,
+  16
+ ],
+ "gem": [
+  16,
+  16
+ ],
+ "gem_mid": [
+  16,
+  16
+ ],
+ "gem_big": [
+  16,
+  16
+ ],
+ "coin": [
+  16,
+  16
+ ],
+ "chest": [
+  16,
+  16
+ ],
+ "ui_skull": [
+  16,
+  16
+ ],
+ "vfx_slash": [
+  24,
+  24
+ ],
+ "vfx_wave": [
+  24,
+  16
+ ],
+ "vfx_arrow": [
+  12,
+  4
+ ],
+ "vfx_fireball": [
+  10,
+  10
+ ],
+ "vfx_meteor": [
+  12,
+  12
+ ],
+ "vfx_bolt": [
+  8,
+  24
+ ],
+ "vfx_orb": [
+  8,
+  8
+ ],
+ "vfx_axe": [
+  14,
+  14
+ ],
+ "vfx_icering": [
+  48,
+  48
+ ],
+ "vfx_shock": [
+  48,
+  48
+ ],
+ "vfx_pool": [
+  20,
+  20
+ ],
+ "vfx_bone": [
+  10,
+  6
+ ],
+ "vfx_spit": [
+  6,
+  6
+ ],
+ "vfx_spark": [
+  5,
+  5
+ ],
+ "vfx_shadow": [
+  16,
+  7
+ ],
+ "vfx_glow_ring": [
+  48,
+  48
+ ],
+ "light_gradient": [
+  128,
+  128
+ ],
+ "joy_base": [
+  96,
+  96
+ ],
+ "joy_knob": [
+  48,
+  48
+ ],
+ "prop_tree": [
+  28,
+  36
+ ],
+ "prop_tree2": [
+  22,
+  30
+ ],
+ "prop_rock": [
+  18,
+  12
+ ],
+ "prop_rock2": [
+  14,
+  10
+ ],
+ "prop_bush": [
+  16,
+  12
+ ],
+ "prop_flower_r": [
+  6,
+  6
+ ],
+ "prop_flower_b": [
+  6,
+  6
+ ],
+ "prop_tuft": [
+  12,
+  6
+ ],
+ "prop_cactus": [
+  12,
+  24
+ ],
+ "prop_cactus2": [
+  10,
+  18
+ ],
+ "prop_deadtree": [
+  22,
+  28
+ ],
+ "prop_icepike": [
+  10,
+  22
+ ],
+ "prop_icepike2": [
+  8,
+  30
+ ],
+ "prop_crystal": [
+  10,
+  14
+ ],
+ "prop_skullpile": [
+  16,
+  8
+ ],
+ "ground_forest": [
+  1920,
+  1920
+ ],
+ "ground_desert": [
+  1920,
+  1920
+ ],
+ "ground_ice": [
+  1920,
+  1920
+ ],
+ "map_forest": [
+  48,
+  32
+ ],
+ "map_desert": [
+  48,
+  32
+ ],
+ "map_ice": [
+  48,
+  32
+ ]
+}
