@@ -22,6 +22,11 @@ var _low_hp: ColorRect
 
 func _ready() -> void:
         set_anchors_preset(Control.PRESET_FULL_RECT)
+        # A Control inside a CanvasLayer resolves its anchors against a zero-size
+        # parent rect, so the HUD has to carry the real viewport size itself -
+        # otherwise the bottom/right anchored elements land off screen.
+        size = get_viewport().get_visible_rect().size
+        get_viewport().size_changed.connect(_fit_viewport)
         mouse_filter = Control.MOUSE_FILTER_IGNORE
         _build()
         _connect()
@@ -29,6 +34,10 @@ func _ready() -> void:
         EventBus.hp_changed.emit(100.0, 100.0)
         EventBus.coins_changed.emit(SaveManager.get_coins())
         EventBus.kills_changed.emit(0)
+
+## Keeps the HUD the same size as the screen (see _ready).
+func _fit_viewport() -> void:
+        size = get_viewport().get_visible_rect().size
 
 func setup(p: Node2D) -> void:
         player = p

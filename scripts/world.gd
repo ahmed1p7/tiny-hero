@@ -102,6 +102,7 @@ func _build_ui() -> void:
         var vign := ColorRect.new()
         vign.mouse_filter = Control.MOUSE_FILTER_IGNORE
         vign.set_anchors_preset(Control.PRESET_FULL_RECT)
+        vign.size = get_viewport().get_visible_rect().size
         vign.material = ShaderMaterial.new()
         vign.material.shader = load("res://shaders/vignette.gdshader")
         vign.material.set_shader_parameter("tint_color", Color(0.07, 0.04, 0.14, 0.5))
