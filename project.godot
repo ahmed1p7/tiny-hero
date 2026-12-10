@@ -17,6 +17,13 @@ SpriteDB="*res://scripts/autoload/sprite_db.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 GameManager="*res://scripts/autoload/game_manager.gd"
 UpdateChecker="*res://scripts/autoload/update_checker.gd"
+CrashGuard="*res://scripts/autoload/crash_guard.gd"
+
+[debug]
+
+file_logging/enable_file_logging=true
+file_logging/log_path="user://logs/godot.log"
+file_logging/max_log_files=3
 
 [display]
 
@@ -34,6 +41,11 @@ pointing/emulate_touch_from_mouse=true
 
 [rendering]
 
-renderer/rendering_method="mobile"
+; The game is 2D only, so it runs on the Compatibility renderer (OpenGL ES 3.0
+; on Android). The mobile renderer uses Vulkan, and some Android drivers crash
+; when the render target is resized at startup - which is exactly what the
+; "expand" stretch mode does when the system bars hide.
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true

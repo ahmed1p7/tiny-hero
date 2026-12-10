@@ -16,6 +16,7 @@ var _lang_btn: Button = null
 var _title: Label = null
 var _tag: Label = null
 var _bg: ColorRect = null
+var _crash_panel: PanelContainer = null
 var _hero: AnimatedSprite2D = null
 var _decor_nodes: Array = []
 var _decor_base_y: Array = []
@@ -82,6 +83,7 @@ func _build_all() -> void:
 		add_child(_title)
 		_tag = UITheme.title_label(DB.l("tagline"), 12, UITheme.TEXT_DIM)
 		add_child(_tag)
+		_build_crash_banner()
 		var tw := _title.create_tween()
 		tw.set_loops()
 		tw.tween_property(_title, "modulate", Color(1.1, 1.05, 0.9), 0.8)
@@ -117,6 +119,35 @@ func _show_msg(message: String) -> void:
 		var tw := _msg_label.create_tween()
 		tw.tween_property(_msg_label, "modulate:a", Color(0.0, 0.0, 0.0, 0.0), 1.2).set_delay(1.0)
 		_relayout()
+
+## Shows the log of the session that died last time, so the player can
+## send it in a bug report instead of guessing.
+func _build_crash_banner() -> void:
+		if CrashGuard.last_log == "":
+			return
+		var log := CrashGuard.last_log
+		var tail := log.substr(maxi(0, log.length() - 700))
+		var panel := PanelContainer.new()
+		panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.HP_COLOR, UITheme.PANEL, 2))
+		panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 4)
+		panel.add_child(col)
+		var head := UITheme.title_label(DB.l("last_crash"), 12, UITheme.HP_COLOR)
+		col.add_child(head)
+		var body := Label.new()
+		body.text = tail
+		UITheme.apply_text(body, 8, UITheme.TEXT, false)
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.custom_minimum_size = Vector2(250, 46)
+		col.add_child(body)
+		var close := Button.new()
+		UITheme.button(close, DB.l("close"))
+		close.custom_minimum_size = Vector2(90, 28)
+		close.pressed.connect(func(): panel.queue_free())
+		col.add_child(close)
+		add_child(panel)
+		_crash_panel = panel
 
 ## Places every element on the real screen size. Called when the menu is built,
 ## after every panel change and whenever the screen size changes.
@@ -162,6 +193,11 @@ func _relayout() -> void:
 		if _msg_label != null:
 				_msg_label.position = Vector2(10, free_top + 6.0)
 				_msg_label.size = Vector2(vp.x - 20, 24)
+		if _crash_panel != null:
+				var cw := _crash_panel.size.x
+				if cw < 1.0:
+					cw = _crash_panel.get_combined_minimum_size().x
+				_crash_panel.position = Vector2((vp.x - cw) * 0.5, free_top + 4.0)
 
 ## Places the bottom panel so that it sits above the bottom edge of the screen
 ## and is exactly as tall as its content. Returns the top edge of the panel.

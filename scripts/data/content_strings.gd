@@ -75,6 +75,8 @@ const STR := {
 	"update_available": {"en": "UPDATE", "ar": "تحديث جديد"},
 	"up_to_date": {"en": "You are up to date", "ar": "أنت على أحدث نسخة"},
 	"update_failed": {"en": "Could not reach the update server", "ar": "تعذر الوصول لخادم التحديث"},
+	"last_crash": {"en": "The last session crashed - the log was copied to the clipboard", "ar": "الجلسة السابقة طارت - السجل اتنسخ للحافظة"},
+	"close": {"en": "CLOSE", "ar": "إغلاق"},
 }
 
 func get_str(key: String, lang: String) -> String:

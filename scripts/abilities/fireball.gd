@@ -7,10 +7,9 @@ func fire() -> void:
 		var count := int(stat("count"))
 		for i in range(count):
 			var t: Node2D = nearest_enemy(500.0)
-			if t == null:
-				t = player.position + Vector2(randf_range(-100, 100), randf_range(-100, 100))
+			var tp: Vector2 = t.position if t != null else player.position + Vector2(randf_range(-100, 100), randf_range(-100, 100))
 			var offset := Vector2(randf_range(-34, 34), -170.0)
-			Projectile.spawn(proj_layer(), t.position + offset, "vfx_meteor", {
+			Projectile.spawn(proj_layer(), tp + offset, "vfx_meteor", {
 				"dir": Vector2(0, 1), "speed": 90.0, "damage": damage(), "gravity": 520.0,
 				"explode_radius": blast, "pierce": 0, "lifetime": 2.8, "scale": 2.2, "hit_radius": 7.0,
 			})
