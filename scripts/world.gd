@@ -79,17 +79,17 @@ func _build_entities() -> void:
         projectiles.name = "Projectiles"
         add_child(projectiles)
         Enemy.PROJ_LAYER = projectiles
-        var fx := load("res://scripts/fx.gd").new()
+        var fx := FX.new()
         fx.name = "FX"
         add_child(fx)
         player = PLAYER_SCENE.instantiate()
         get_node("YSort").add_child(player)
         player.position = Vector2(960, 960)
         Player.BOUNDS = Rect2(40, 40, 1840, 1840)
-        var spawner := load("res://scripts/spawner.gd").new()
+        var spawner := Spawner.new()
         spawner.name = "Spawner"
         add_child(spawner)
-        var cam := load("res://scripts/camera_rig.gd").new()
+        var cam := CameraRig.new()
         cam.name = "CameraRig"
         add_child(cam)
         cam.position = player.position

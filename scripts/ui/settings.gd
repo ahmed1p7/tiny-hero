@@ -1,8 +1,11 @@
+class_name SettingsScreen
 extends Control
-## Settings: music/sfx volume, language, save wipe.
+## Settings: music/sfx volume, language, update check, save wipe.
 
 var _music_slider: HSlider
 var _sfx_slider: HSlider
+var _update_status: Label = null
+var _update_dl: Button = null
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -30,6 +33,25 @@ func _ready() -> void:
 		EventBus.language_changed.emit()
 		queue_free())
 	vb.add_child(lang_btn)
+	var ver_label := Label.new()
+	ver_label.text = "%s: %s" % [DB.l("current_version"), UpdateChecker.current_version()]
+	UITheme.apply_text(ver_label, 12, UITheme.TEXT_DIM)
+	vb.add_child(ver_label)
+	var check_btn := Button.new()
+	UITheme.button(check_btn, DB.l("check_updates"))
+	check_btn.custom_minimum_size = Vector2(280, 36)
+	check_btn.pressed.connect(_on_check_updates)
+	vb.add_child(check_btn)
+	_update_dl = Button.new()
+	UITheme.button(_update_dl, DB.l("update_available"))
+	_update_dl.custom_minimum_size = Vector2(280, 36)
+	_update_dl.visible = false
+	_update_dl.pressed.connect(_on_download_update)
+	vb.add_child(_update_dl)
+	_update_status = Label.new()
+	_update_status.text = ""
+	UITheme.apply_text(_update_status, 11, UITheme.TEXT_DIM)
+	vb.add_child(_update_status)
 	var reset := Button.new()
 	UITheme.button(reset, DB.l("reset_save"))
 	reset.custom_minimum_size = Vector2(280, 36)
@@ -58,6 +80,34 @@ func _slider_row(label_text: String, value: float, cb: Callable) -> Control:
 	slider.value_changed.connect(cb)
 	row.add_child(slider)
 	return row
+
+func _on_check_updates() -> void:
+	if _update_status != null:
+		_update_status.text = DB.l("checking_updates")
+	if not UpdateChecker.check_finished.is_connected(_on_update_checked):
+		UpdateChecker.check_finished.connect(_on_update_checked)
+	if not UpdateChecker.update_available.is_connected(_on_update_available):
+		UpdateChecker.update_available.connect(_on_update_available)
+	UpdateChecker.check(true)
+
+func _on_update_checked(current: String, latest: String, has_update: bool) -> void:
+	if _update_status == null:
+		return
+	if has_update:
+		_update_status.text = "%s %s" % [DB.l("update_available"), latest]
+	elif latest == "":
+		_update_status.text = DB.l("update_failed")
+	else:
+		_update_status.text = "%s (%s)" % [DB.l("up_to_date"), current]
+
+func _on_update_available(latest: String, _url: String) -> void:
+	if _update_status != null:
+		_update_status.text = "%s %s" % [DB.l("update_available"), latest]
+	if _update_dl != null:
+		_update_dl.visible = true
+
+func _on_download_update() -> void:
+	UpdateChecker.open_download()
 
 func _on_music(v: float) -> void:
 	AudioManager.set_music_volume(v)

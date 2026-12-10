@@ -112,13 +112,13 @@ func flash_light(pos: Vector2, color: Color, energy: float) -> void:
 
 # ---------- squash & stretch ----------
 
-func squash(node: Node2D, base: Vector2, sx: float, sy: float, dur: float = 0.18) -> void:
+static func squash(node: Node2D, base: Vector2, sx: float, sy: float, dur: float = 0.18) -> void:
 	node.scale = base * Vector2(sx, sy)
 	var tw := node.create_tween()
 	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(node, "scale", base, dur)
 
-func pop_in(node: Node2D, base: Vector2) -> void:
+static func pop_in(node: Node2D, base: Vector2) -> void:
 	node.scale = Vector2(0.01, 0.01)
 	var tw := node.create_tween()
 	tw.set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

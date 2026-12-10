@@ -1,3 +1,4 @@
+class_name Shop
 extends Control
 ## Meta shop: permanent upgrades bought with coins.
 

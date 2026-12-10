@@ -1,16 +1,49 @@
 # Keystore — مفتاح توقيع الـ APK
 
-هذا **مفتاح تجريبي عام** لتوقيع حزم اللعبة، وهو المسؤول عن إمكانية "التحديث التلقائي"
-داخل اللعبة (أندرويد يسمح بالتحديث فقط إذا وقعت النسخة الجديدة بنفس المفتاح).
+أندرويد يسمح بتحديث تطبيق مثبّت **فقط إذا كانت النسخة الجديدة موقّعة بنفس المفتاح**.
+لذلك يحتاج المشروع **مفتاح واحد ثابت** طول عمر التطبيق.
 
-- الملف: `tinyhero.keystore.b64` (نسخة نصية base64 من `tinyhero.keystore`)
-- الاسم المستعار (alias): `tinyhero`
-- كلمة مرور المخزن والمفتاح: `tinyhero2024`
+هذا المفتاح **مو محفوظ بالمستودع** (المستودع عام) — بل محفوظ كـ **GitHub Secret**،
+ويفكّه الـ workflow داخل عملية البناء. **ما فيه `keytool` بالـ workflow** ولا يُولَّد
+مفتاح جديد أبداً، فكل APK خارجه بنفس البصمة.
 
-> **للاستخدام الجدي**: أنشئ مفتاحك الخاص واحفظه بسرية، ثم ضعه في GitHub Secrets
-> واستبدل خطوة `Restore signing keystore` في `.github/workflows/android.yml`.
-> تذكر: تغيير المفتاح يمنع التحديث المباشر للمستخدمين الحاليين (يجب حذف التطبيق وإعادة تثبيته).
+## الأسرار المطلوبة — Required secrets
 
-> **Demo signing key** committed so GitHub Actions can produce consistently
-> signed APKs (Android only installs updates signed with the SAME key).
-> Replace with your own secret keystore for serious distribution.
+| اسم السر | المحتوى |
+|----------|---------|
+| `KEYSTORE_B64` | محتوى ملف `tinyhero.keystore` بصيغة base64 (سطر واحد) |
+| `KEYSTORE_ALIAS` | اسم المستودع داخل المفتاح — حالياً `tinyhero` |
+| `KEYSTORE_PASSWORD` | كلمة مرور المخزن والمفتاح |
+
+تُضاف من: **Settings → Secrets and variables → Actions → New repository secret**.
+
+## كيف يستخدمها الـ workflow
+
+في `.github/workflows/android.yml`، خطوة **"Restore signing keystore"**:
+
+1. يفكّ `KEYSTORE_B64` بـ `base64 --decode` إلى `android/tinyhero.keystore`.
+2. يوجّه `export_presets.cfg` إلى هذا الملف + الاسم + كلمة المرور.
+3. صدّر Godot يوقّع الحزمة بالمفتاح المستعاد فقط.
+
+## بصمة المفتاح — SHA-256
+
+```
+SHA256: 72:D7:6B:6F:F1:A5:C1:F3:E1:7F:E8:12:C8:A5:D4:56:1F:D7:C4:6D:4C:2E:6B:1A:D6:A3:6D:40:74:2A:27:C5
+```
+
+أندرويد يقارن البصمة عند التحديث — لو تغيّرت، يرفض تثبيت النسخة الجديدة فوق القديمة.
+
+## ⚠️ مهم — لو فقدت الأسرار
+
+ما فيه طريقة تسترجع مفتاح التوقيع. لو ضاعت `KEYSTORE_B64` **ما تقدر** تنشر
+تحديثات anymore: أندرويد سيرفض الحزمة الموقّعة بمفتاح مختلف فوق تطبيق المستخدم.
+الحل الوحيد: حذف التطبيق وإعادة تثبيته (يضيع حفظ اللاعب).
+
+احتفظ بنسخة من المفتاح somewhere آمن، ولا ترفعها لنفس المستودع العام.
+
+## Demo signing key (للتاريخ)
+
+> **للتوضيح**: كان المستودع يوثّق مفتاحاً تجريبياً مضمّناً (`tinyhero2024`) ليعمل
+> `Restore signing keystore` — لكن الملف نفسه `tinyhero.keystore.b64` ما كان موجود
+> بالمستودع،즃 ما كان الـ workflow بيوقّع الحزم فعلياً. الحين المسار موحّد: السر في
+> GitHub Secrets فقط.

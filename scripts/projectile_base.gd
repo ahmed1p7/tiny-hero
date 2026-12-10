@@ -9,7 +9,7 @@ var lifetime: float = 2.0
 var hostile: bool = false
 var homing: float = 0.0
 var target: Node2D = null
-var gravity: float = 0.0
+var fall_gravity: float = 0.0
 var spin: float = 0.0
 var explode_radius: float = 0.0
 var knockback: float = 90.0
@@ -54,7 +54,7 @@ func _reset(_parent: Node, pos: Vector2, tex: String, opts: Dictionary) -> void:
         hostile = bool(opts.get("hostile", false))
         homing = float(opts.get("homing", 0.0))
         target = opts.get("target", null)
-        gravity = float(opts.get("gravity", 0.0))
+        fall_gravity = float(opts.get("gravity", 0.0))
         spin = float(opts.get("spin", 0.0))
         explode_radius = float(opts.get("explode_radius", 0.0))
         knockback = float(opts.get("knockback", 90.0))
@@ -92,8 +92,8 @@ func _process(delta: float) -> void:
                 if to_t.length() > 1.0:
                         var want: Vector2 = to_t.normalized() * vel.length()
                         vel = vel.lerp(want, clampf(homing * delta, 0.0, 1.0))
-        if gravity > 0.0:
-                vel.y += gravity * delta
+        if fall_gravity > 0.0:
+                vel.y += fall_gravity * delta
         position += vel * delta
         if spin != 0.0:
                 _sprite.rotation_degrees += spin * delta

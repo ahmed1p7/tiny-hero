@@ -1,3 +1,4 @@
+class_name ContentStrings
 extends RefCounted
 ## UI localization strings (EN + AR).
 
@@ -68,6 +69,12 @@ const STR := {
 	"rarity_rare": {"en": "Rare", "ar": "نادر"},
 	"rarity_epic": {"en": "Epic", "ar": "ملحمي"},
 	"rarity_legendary": {"en": "Legendary", "ar": "أسطوري"},
+	"current_version": {"en": "Version", "ar": "الإصدار"},
+	"check_updates": {"en": "CHECK FOR UPDATES", "ar": "تحقق من التحديث"},
+	"checking_updates": {"en": "Checking...", "ar": "جارٍ التحقق..."},
+	"update_available": {"en": "UPDATE", "ar": "تحديث جديد"},
+	"up_to_date": {"en": "You are up to date", "ar": "أنت على أحدث نسخة"},
+	"update_failed": {"en": "Could not reach the update server", "ar": "تعذر الوصول لخادم التحديث"},
 }
 
 func get_str(key: String, lang: String) -> String:

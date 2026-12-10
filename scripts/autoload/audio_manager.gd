@@ -13,12 +13,12 @@ var _music_player: AudioStreamPlayer
 var _current_track: String = ""
 
 func _ready() -> void:
-        for n in SFX_NAMES:
-                var p := "res://assets/audio/" + n + ".wav"
+        for n: String in SFX_NAMES:
+                var p: String = "res://assets/audio/" + n + ".wav"
                 if ResourceLoader.exists(p):
                         sfx[n] = load(p)
-        for n in MUSIC_NAMES:
-                var p := "res://assets/audio/" + n + ".wav"
+        for n: String in MUSIC_NAMES:
+                var p: String = "res://assets/audio/" + n + ".wav"
                 if ResourceLoader.exists(p):
                         music[n] = load(p)
         for i in range(10):

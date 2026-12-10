@@ -1,0 +1,243 @@
+name: Android
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. v1.0.2 (leave empty to auto-bump the patch)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.2.2"
+  REPO: "${{ github.repository }}"
+
+jobs:
+  # ---------------------------------------------------------------------
+  # Gate: the project must still boot before anything is built or shipped.
+  # ---------------------------------------------------------------------
+  validate:
+    name: Validate project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot ${{ env.GODOT_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v$GODOT_VERSION-stable_linux.x86_64"
+          mv "Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
+          godot --version
+
+      - name: Import project
+        run: |
+          set -euo pipefail
+          godot --headless --path . --import 2>&1 | tee import.log
+          if grep -qE "SCRIPT ERROR|Failed to load script|Parse Error" import.log; then
+            echo "::error::Godot reported script errors - see the log above"
+            exit 1
+          fi
+
+      - name: Boot main menu
+        run: |
+          set -euo pipefail
+          godot --headless --path . --quit-after 240 2>&1 | tee boot.log
+          if grep -qE "SCRIPT ERROR" boot.log; then
+            echo "::error::Runtime errors while booting the main menu"
+            exit 1
+          fi
+
+      - name: Smoke test the battle scene
+        run: |
+          set -euo pipefail
+          cat > smoke.gd <<"EOF"
+          extends Node
+
+          func _ready() -> void:
+              GameManager.start_run("knight", "forest")
+              await get_tree().process_frame
+              get_tree().change_scene_to_file("res://scenes/game.tscn")
+          EOF
+          cat > smoke.tscn <<"EOF"
+          [gd_scene load_steps=2 format=3]
+
+          [ext_resource type="Script" path="res://smoke.gd" id="1_smoke"]
+
+          [node name="Smoke" type="Node"]
+          script = ExtResource("1_smoke")
+          EOF
+          godot --headless --path . res://smoke.tscn --quit-after 1200 2>&1 | tee smoke.log
+          if grep -qE "SCRIPT ERROR" smoke.log; then
+            echo "::error::Runtime errors during the battle-scene smoke test"
+            exit 1
+          fi
+
+  # ---------------------------------------------------------------------
+  # Build a signed APK and publish it as a GitHub Release.
+  # ---------------------------------------------------------------------
+  build:
+    name: Build signed APK
+    needs: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Install Godot ${{ env.GODOT_VERSION }} and export templates
+        run: |
+          set -euo pipefail
+          curl -sSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_linux.x86_64.zip"
+          unzip -q godot.zip
+          chmod +x "Godot_v$GODOT_VERSION-stable_linux.x86_64"
+          mv "Godot_v$GODOT_VERSION-stable_linux.x86_64" /usr/local/bin/godot
+          curl -sSL -o templates.tpz "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION-stable/Godot_v$GODOT_VERSION-stable_export_templates.tpz"
+          rm -rf /tmp/tpl && mkdir -p /tmp/tpl
+          unzip -q templates.tpz -d /tmp/tpl
+          mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
+          cp /tmp/tpl/templates/* "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+
+      - name: Resolve version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: |
+          set -euo pipefail
+          if [ -n "$TAG_NAME" ]; then
+            VERSION="$TAG_NAME"
+          elif [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            LATEST=$(curl -sSf "https://api.github.com/repos/$REPO/releases/latest" | jq -r ".tag_name // empty" || true)
+            if [ -z "$LATEST" ]; then
+              LATEST=$(grep -oE "v[0-9]+\.[0-9]+\.[0-9]+" version.gd | head -1 || true)
+            fi
+            VERSION=$(python3 - "$LATEST" <<"PY"
+          import re, sys
+          tag = sys.argv[1].strip().lstrip("v")
+          m = re.match(r"^(\d+)\.(\d+)\.(\d+)$", tag)
+          if m:
+              a, b, c = map(int, m.groups())
+              print(f"v{a}.{b}.{c + 1}")
+          else:
+              print("v1.0.1")
+          PY
+          )
+          fi
+          NAME=$(printf "%s" "$VERSION" | sed "s/^v//")
+          CODE=$(python3 - "$NAME" <<"PY"
+          import re, sys
+          m = re.match(r"^(\d+)\.(\d+)\.(\d+)", sys.argv[1])
+          a, b, c = map(int, m.groups())
+          print(a * 1000000 + b * 1000 + c)
+          PY
+          )
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Building Tiny Hero $VERSION (android versionCode $CODE)"
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_ALIAS" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Missing signing secrets. Add KEYSTORE_B64, KEYSTORE_ALIAS and KEYSTORE_PASSWORD in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          mkdir -p android
+          printf "%s" "$KEYSTORE_B64" | base64 --decode > android/tinyhero.keystore
+          chmod 600 android/tinyhero.keystore
+          python3 <<"PY"
+          import os, re
+          p = "export_presets.cfg"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r"^keystore/release=.*$", 'keystore/release="res://android/tinyhero.keystore"', s, flags=re.M)
+          s = re.sub(r"^keystore/release_user=.*$", 'keystore/release_user="%s"' % os.environ["KEYSTORE_ALIAS"], s, flags=re.M)
+          s = re.sub(r"^keystore/release_password=.*$", 'keystore/release_password="%s"' % os.environ["KEYSTORE_PASSWORD"], s, flags=re.M)
+          open(p, "w", encoding="utf-8").write(s)
+          PY
+          echo "Keystore restored (alias: $KEYSTORE_ALIAS)"
+
+      - name: Stamp version
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          NAME: ${{ steps.ver.outputs.name }}
+          CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          set -euo pipefail
+          sed -i "s|const VERSION := \".*\"|const VERSION := \"$VERSION\"|" version.gd
+          sed -i "s|^version/code=.*|version/code=$CODE|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"$NAME\"|" export_presets.cfg
+          grep -E "VERSION|version/code|version/name" version.gd export_presets.cfg
+
+      - name: Export APK
+        run: |
+          set -euo pipefail
+          mkdir -p builds
+          godot --headless --path . --import 2>&1 | tee import.log
+          if grep -qE "SCRIPT ERROR|Failed to load script" import.log; then
+            echo "::error::Godot reported script errors"
+            exit 1
+          fi
+          godot --headless --path . --export-release "Android" "builds/tiny-hero-${{ steps.ver.outputs.name }}.apk" 2>&1 | tee export.log
+          ls -la builds/
+
+      - name: Verify signature
+        run: |
+          set -euo pipefail
+          APK="builds/tiny-hero-${{ steps.ver.outputs.name }}.apk"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --print-certs "$APK" | tee verify.log
+          grep -q "Signer #1 certificate DN" verify.log
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tiny-hero-${{ steps.ver.outputs.name }}-apk
+          path: builds/*.apk
+          if-no-files-found: error
+
+      - name: Publish GitHub release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.ver.outputs.version }}
+          NAME: ${{ steps.ver.outputs.name }}
+          CODE: ${{ steps.ver.outputs.code }}
+        run: |
+          set -euo pipefail
+          APK="builds/tiny-hero-$NAME.apk"
+          NOTES="Tiny Hero $TAG - android versionCode $CODE. Install the APK over your existing copy: it is signed with the same key, so the update installs cleanly."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
+          else
+            gh release create "$TAG" "$APK" --title "Tiny Hero $TAG" --notes "$NOTES"
+          fi

@@ -1,3 +1,4 @@
+class_name ContentShop
 extends RefCounted
 ## Meta shop permanent upgrades (bought with coins, saved forever).
 

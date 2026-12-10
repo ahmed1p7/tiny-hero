@@ -57,12 +57,44 @@ python3 tools/generate_audio.py     # → assets/audio/ (16 ملف)
 
 الإعدادات الجاهزة: عمودي (portrait)، `arm64-v8a` + `armeabi-v7a`، اسم الحزمة `com.tinyhero.game`.
 
+---
+
+## 🤖 البناء الآلي — CI/CD
+
+المستودع فيه GitHub Actions يبني الـ APK ويوقّعه **بمفتاح واحد ثابت** محفوظ كـ GitHub Secret
+(مو بالمستودع — شوف `keystore/README.md`).
+
+| الحدث | النتيجة |
+|-------|---------|
+| Push على `main` | **فحص تلقائي**: يستورد المشروع، يشغّل القائمة الرئيسية، ويجري اختبار دخان لساحة المعركة. ما يبني APK. |
+| Push على tag يبدأ بـ `v` (مثل `v1.0.2`) | يبني APK موقّعاً، ينشره كـ **Release**، ويحدّث رقم النسخة داخل اللعبة. |
+| تشغيل يدوي (Actions → Run workflow) | نفس المهمة، مع إمكانية تحديد رقم النسخة يدوياً. |
+
+### رقم النسخة — Version stamping
+
+كل بناء يكتب رقم النسخة مباشرة في `version.gd`:
+
+```gdscript
+const VERSION := "v1.0.2"
+```
+
+و`version/code` في `export_presets.cfg` يتحسب منه (`1.0.2` → `1000002`)، فأندرويد
+يقبل التحديث فوق النسخة الأقدم بدل ما يرفضه.
+
+### التحديث التلقائي داخل اللعبة
+
+- `UpdateChecker` (autoload) يقرأ `version.gd` ويقارنه بآخر Release على GitHub.
+- إذا في نسخة أحدث، يظهر زر **«تحديث جديد»** في القائمة الرئيسية وفي الإعدادات، مع رقم النسخة.
+- الضغط عليه يفتح رابط الـ APK في المتصفح، والتثبيت فوق النسخة القديمة يتم لأن **المفتاح واحد**.
+- إذا الشبكة غير متاحة، اللعبة تتجاهل الأمر بدون أي خلل.
+- زر **«تحقق من التحديث»** بالإعدادات يطلب فحصاً يدوياً في أي وقت.
+
 ## 🗂️ البنية — Structure
 
 ```
 project.godot            # إعدادات المشروع (360×640, canvas_items, Nearest)
 scenes/                  # main_menu / game / player / enemy / boss (tscn)
-scripts/autoload/         # DB, EventBus, GameManager, SaveManager, AudioManager, SpriteDB
+scripts/autoload/         # DB, EventBus, GameManager, SaveManager, AudioManager, SpriteDB, UpdateChecker
 scripts/data/            # كل المحتوى: مهارات/أعداء/شخصيات/خرائط/متجر/نصوص AR+EN
 scripts/abilities/       # 8 مهارات + تطوراتها + المهارة القصوى
 scripts/ui/              # القوائم، HUD، بطاقات الارتقاء، المتجر، الإعدادات…

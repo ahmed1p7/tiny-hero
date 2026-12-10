@@ -297,7 +297,6 @@ def icon_images():
     d.polygon([(3, 6), (12, 6), (8, 13)], fill=C("red"))
     d.point((5, 5), fill=C("white"))
     out["icon_p_vitality"] = auto_outline(heart)
-    out["ui_heart"] = heart.copy()
 
     regen = canvas(16, 16)
     d = ImageDraw.Draw(regen)
@@ -393,14 +392,6 @@ def icon_images():
     d.rectangle((6, 6, 9, 11), fill=C("gold_d"))
     d.point((7, 8), fill=C("white"))
     out["chest"] = auto_outline(chest)
-
-    skull = canvas(16, 16)
-    d = ImageDraw.Draw(skull)
-    d.ellipse((3, 1, 12, 10), fill=C("steel"))
-    d.point((5, 5), fill=C("ink"))
-    d.point((10, 5), fill=C("ink"))
-    d.rectangle((5, 9, 10, 11), fill=C("steel_d"))
-    out["ui_skull"] = auto_outline(skull)
 
     return out
 

@@ -1,3 +1,4 @@
+class_name ContentCharacters
 extends RefCounted
 ## Playable characters definitions.
 

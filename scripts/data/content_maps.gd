@@ -1,3 +1,4 @@
+class_name ContentMaps
 extends RefCounted
 ## Map definitions.
 

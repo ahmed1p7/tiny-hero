@@ -45,7 +45,11 @@ func frames(id: String) -> SpriteFrames:
 	return null
 
 func texture(name: String) -> Texture2D:
-	var p := SPR + name + ".png"
+	# Accepts either a bare texture name ("prop_tree") or a full res:// path
+	# ("res://assets/sprites/portrait_knight.png").
+	var p := name
+	if not p.begins_with("res://"):
+		p = SPR + p + ".png"
 	if ResourceLoader.exists(p):
 		return load(p) as Texture2D
 	return null

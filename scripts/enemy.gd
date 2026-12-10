@@ -1,3 +1,4 @@
+class_name Enemy
 extends CharacterBody2D
 ## Enemy - data driven behaviors: chase, hop, sine, ranged, charger, ghost, summoner.
 

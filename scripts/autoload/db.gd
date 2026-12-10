@@ -8,7 +8,7 @@ var characters: Dictionary = {}     # id -> CharacterData
 var maps: Dictionary = {}            # id -> MapData
 var shop_items: Array = []          # array of shop Dictionaries
 var sheet_layout: Dictionary = {}   # sheet id -> {cell, cols, rows}
-var _strings: RefCounted = null
+var _strings: ContentStrings = null
 
 const RARITY_COLORS := {
         "common": Color("#f7f3e8"), "rare": Color("#7ec4e8"),
@@ -19,21 +19,16 @@ func _init() -> void:
         _register_input()
 
 func _ready() -> void:
-        var ContentAbilities := load("res://scripts/data/content_abilities.gd").new()
-        for a in ContentAbilities.build():
+        for a in ContentAbilities.new().build():
                 abilities[a.id] = a
-        var ContentEnemies := load("res://scripts/data/content_enemies.gd").new()
-        for e in ContentEnemies.build():
+        for e in ContentEnemies.new().build():
                 enemies[e.id] = e
-        var ContentCharacters := load("res://scripts/data/content_characters.gd").new()
-        for c in ContentCharacters.build():
+        for c in ContentCharacters.new().build():
                 characters[c.id] = c
-        var ContentMaps := load("res://scripts/data/content_maps.gd").new()
-        for m in ContentMaps.build():
+        for m in ContentMaps.new().build():
                 maps[m.id] = m
-        var ContentShop := load("res://scripts/data/content_shop.gd").new()
-        shop_items = ContentShop.build()
-        _strings = load("res://scripts/data/content_strings.gd").new()
+        shop_items = ContentShop.new().build()
+        _strings = ContentStrings.new()
 
         for id in ["knight", "mage", "hunter", "slime", "bat", "skeleton", "orc", "ghost", "warlock"]:
                 sheet_layout[id] = {"cell": 16, "cols": 4, "rows": 3}

@@ -1,3 +1,4 @@
+class_name ContentAbilities
 extends RefCounted
 ## All ability card definitions: 8 active skills, 8 evolutions, 8 passives.
 ## Add a new skill here + a script in scripts/abilities/ - no core code changes needed.

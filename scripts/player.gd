@@ -1,3 +1,4 @@
+class_name Player
 extends CharacterBody2D
 ## Player - movement, auto attack via ability nodes, HP, ultimate, squash & stretch.
 
@@ -58,7 +59,7 @@ func _ready() -> void:
         _abilities = Node2D.new()
         _abilities.name = "Abilities"
         add_child(_abilities)
-        var ult_script := load("res://scripts/abilities/ultimate.gd")
+        var ult_script: GDScript = load("res://scripts/abilities/ultimate.gd")
         _ultimate = ult_script.new()
         _ultimate.name = "Ultimate"
         add_child(_ultimate)

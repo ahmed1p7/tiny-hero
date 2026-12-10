@@ -238,7 +238,7 @@ func _refresh_icons(_id: String = "", _lv: int = 0) -> void:
                 tr.texture = SpriteDB.icon(id)
                 tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
                 tr.custom_minimum_size = Vector2(22, 22)
-                tr.modulate = UITheme.GOLD if a.is_evolved else UITheme.rarity_color(a.rarity)
+                tr.modulate = UITheme.GOLD if a.is_evolved else DB.rarity_color(a.rarity)
                 _ability_box.add_child(tr)
 
 func _on_pause() -> void:

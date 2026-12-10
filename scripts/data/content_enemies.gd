@@ -1,3 +1,4 @@
+class_name ContentEnemies
 extends RefCounted
 ## Enemy + boss definitions.
 

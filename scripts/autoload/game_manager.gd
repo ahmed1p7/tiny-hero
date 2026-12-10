@@ -247,7 +247,6 @@ func recalc_stats() -> void:
         s["crit_chance"] = clamp(0.05 + s["luck"] * 0.5, 0.05, 0.5)
         stats = s
         EventBus.stats_changed.emit()
-        EventBus.player_stats_changed.emit()
 
 func get_stat(key: String, fallback: Variant = null) -> Variant:
         if stats.has(key):
