@@ -5,4 +5,7 @@ export.cfg
 *.apk
 *.aab
 *.keystore
+*.jks
+build/
+assets/icons/
 .DS_Store
