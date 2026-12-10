@@ -14,7 +14,6 @@ func _ready() -> void:
 	add_child(dim)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.BORDER, Color(0.18, 0.13, 0.3, 0.98), 3))
-	panel.position = Vector2(8, 90)
 	panel.custom_minimum_size = Vector2(344, 470)
 	add_child(panel)
 	var vb := VBoxContainer.new()
@@ -36,6 +35,8 @@ func _ready() -> void:
 	back.pressed.connect(queue_free)
 	vb.add_child(back)
 	_refresh_coins()
+	UITheme.center_panel(panel)
+	get_viewport().size_changed.connect(func(): UITheme.center_panel(panel))
 
 func _refresh_coins() -> void:
 	_coins_label.text = "%s: %d" % [DB.l("coins"), SaveManager.get_coins()]

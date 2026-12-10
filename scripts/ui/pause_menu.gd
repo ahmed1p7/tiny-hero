@@ -16,7 +16,6 @@ func _ready() -> void:
 	add_child(dim)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.BORDER, Color(0.18, 0.13, 0.3, 0.98), 3))
-	panel.position = Vector2(30, 170)
 	panel.custom_minimum_size = Vector2(300, 300)
 	add_child(panel)
 	var vb := VBoxContainer.new()
@@ -51,6 +50,8 @@ func _ready() -> void:
 	vb.add_child(menu)
 	vb.add_child(_slider_row(DB.l("music"), SaveManager.get_setting("music", 0.7), func(v: float): AudioManager.set_music_volume(v)))
 	vb.add_child(_slider_row(DB.l("sfx"), SaveManager.get_setting("sfx", 0.9), func(v: float): AudioManager.set_sfx_volume(v)))
+	UITheme.center_panel(panel)
+	get_viewport().size_changed.connect(func(): UITheme.center_panel(panel))
 
 func _resume() -> void:
 	if world != null:

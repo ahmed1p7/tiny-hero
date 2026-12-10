@@ -49,22 +49,22 @@ func _connect() -> void:
         EventBus.ability_granted.connect(_refresh_icons)
 
 func _build() -> void:
+        var insets := UITheme.safe_insets(get_viewport_rect().size)
+        var top_pad := insets.x
+        var bot_pad := insets.y
         # XP bar + level
         _xp_bar = UITheme.bar(Vector2(310, 12), UITheme.XP_COLOR, UITheme.XP_BG)
-        _xp_bar.position = Vector2(6, 6)
-        _xp_bar.size = Vector2(310, 12)
+        UITheme.anchor_top_left(_xp_bar, 6, 6 + top_pad, 316, 18 + top_pad)
         add_child(_xp_bar)
         _lv_label = Label.new()
         _lv_label.text = "LV 1"
         UITheme.apply_text(_lv_label, 11, UITheme.GOLD)
-        _lv_label.position = Vector2(320, 3)
-        _lv_label.size = Vector2(34, 16)
+        UITheme.anchor_top_right(_lv_label, -40, 3 + top_pad, -6, 19 + top_pad)
         add_child(_lv_label)
         # row 2: pause, timer, coins, kills
         var pause_btn := Button.new()
         UITheme.button(pause_btn, "II")
-        pause_btn.position = Vector2(6, 24)
-        pause_btn.size = Vector2(34, 30)
+        UITheme.anchor_top_left(pause_btn, 6, 24 + top_pad, 40, 54 + top_pad)
         pause_btn.mouse_filter = Control.MOUSE_FILTER_STOP
         pause_btn.pressed.connect(_on_pause)
         add_child(pause_btn)
@@ -72,40 +72,33 @@ func _build() -> void:
         _timer_label.text = "00:00"
         UITheme.apply_text(_timer_label, 17, UITheme.TEXT)
         _timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        _timer_label.position = Vector2(44, 22)
-        _timer_label.size = Vector2(92, 24)
+        UITheme.anchor_top_left(_timer_label, 44, 22 + top_pad, 136, 46 + top_pad)
         add_child(_timer_label)
         _kills_label = Label.new()
         UITheme.apply_text(_kills_label, 12, UITheme.TEXT_DIM)
-        _kills_label.position = Vector2(140, 26)
-        _kills_label.size = Vector2(60, 18)
+        UITheme.anchor_top_left(_kills_label, 140, 26 + top_pad, 200, 44 + top_pad)
         add_child(_kills_label)
         var coin_icon := TextureRect.new()
         coin_icon.texture = SpriteDB.texture("coin")
         coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        coin_icon.position = Vector2(230, 22)
-        coin_icon.size = Vector2(20, 20)
+        UITheme.anchor_top_left(coin_icon, 230, 22 + top_pad, 250, 42 + top_pad)
         add_child(coin_icon)
         _coins_label = Label.new()
         UITheme.apply_text(_coins_label, 12, UITheme.GOLD)
-        _coins_label.position = Vector2(254, 26)
-        _coins_label.size = Vector2(100, 18)
+        UITheme.anchor_top_right(_coins_label, -106, 26 + top_pad, -6, 44 + top_pad)
         add_child(_coins_label)
         # HP bar
         _hp_bar = UITheme.bar(Vector2(180, 14), UITheme.HP_COLOR, UITheme.HP_BG)
-        _hp_bar.position = Vector2(6, 60)
-        _hp_bar.size = Vector2(180, 14)
+        UITheme.anchor_top_left(_hp_bar, 6, 60 + top_pad, 186, 74 + top_pad)
         add_child(_hp_bar)
         _hp_label = Label.new()
         UITheme.apply_text(_hp_label, 10, UITheme.TEXT)
         _hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        _hp_label.position = Vector2(6, 62)
-        _hp_label.size = Vector2(180, 12)
+        UITheme.anchor_top_left(_hp_label, 6, 62 + top_pad, 186, 74 + top_pad)
         add_child(_hp_label)
         # boss bar
         _boss_panel = Control.new()
-        _boss_panel.position = Vector2(60, 84)
-        _boss_panel.size = Vector2(240, 30)
+        UITheme.anchor_top_wide(_boss_panel, 60, 84 + top_pad, -60, 114 + top_pad)
         add_child(_boss_panel)
         _boss_label = Label.new()
         UITheme.apply_text(_boss_label, 11, Color("#e884b4"))
@@ -120,16 +113,14 @@ func _build() -> void:
         _boss_panel.visible = false
         # ability icons
         _ability_box = HBoxContainer.new()
-        _ability_box.position = Vector2(6, 600)
-        _ability_box.size = Vector2(220, 24)
+        UITheme.anchor_bottom_left(_ability_box, 6, -40 - bot_pad, 226, -16 - bot_pad)
         _ability_box.add_theme_constant_override("separation", 4)
         add_child(_ability_box)
         _refresh_icons()
         # ultimate button
         _ult_button = Button.new()
         UITheme.button(_ult_button, "")
-        _ult_button.position = Vector2(288, 566)
-        _ult_button.size = Vector2(64, 64)
+        UITheme.anchor_bottom_right(_ult_button, -72, -74 - bot_pad, -8, -10 - bot_pad)
         _ult_button.pressed.connect(_on_ultimate)
         add_child(_ult_button)
         var ult_icon := TextureRect.new()
@@ -156,8 +147,7 @@ func _build() -> void:
         _banner = Label.new()
         UITheme.apply_text(_banner, 22, UITheme.GOLD)
         _banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-        _banner.position = Vector2(10, 170)
-        _banner.size = Vector2(340, 30)
+        UITheme.anchor_top_wide(_banner, 10, 170 + top_pad, -10, 200 + top_pad)
         _banner.modulate.a = 0.0
         add_child(_banner)
         # low hp overlay

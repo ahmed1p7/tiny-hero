@@ -18,7 +18,6 @@ func _ready() -> void:
         add_child(dim)
         var panel := PanelContainer.new()
         panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.GOLD if victory else UITheme.HP_COLOR, Color(0.18, 0.13, 0.3, 0.98), 3))
-        panel.position = Vector2(14, 120)
         panel.custom_minimum_size = Vector2(332, 400)
         add_child(panel)
         var vb := VBoxContainer.new()
@@ -56,6 +55,8 @@ func _ready() -> void:
                         world.go_menu())
         vb.add_child(menu)
         EventBus.sfx_requested.emit("levelup" if victory else "boss")
+        UITheme.center_panel(panel)
+        get_viewport().size_changed.connect(func(): UITheme.center_panel(panel))
 
 func _stat_row(label_text: String, value: String) -> Control:
         var row := HBoxContainer.new()

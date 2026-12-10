@@ -22,7 +22,6 @@ func _ready() -> void:
 	_panel = PanelContainer.new()
 	_panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.BORDER, Color(0.18, 0.13, 0.3, 0.97), 3))
 	_panel.custom_minimum_size = Vector2(344, 470)
-	_panel.position = Vector2(8, 78)
 	add_child(_panel)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)
@@ -53,6 +52,12 @@ func _ready() -> void:
 	_skip_btn.custom_minimum_size = Vector2(150, 40)
 	_skip_btn.pressed.connect(_on_skip)
 	btn_row.add_child(_skip_btn)
+	UITheme.center_panel(_panel)
+	get_viewport().size_changed.connect(func(): UITheme.center_panel(_panel))
+
+## Distance the cards slide in from - follows the real screen width.
+func _slide_offset() -> float:
+	return maxf(360.0, get_viewport_rect().size.x)
 
 func open(free: bool) -> void:
 	_free = free
@@ -86,13 +91,13 @@ func _build_cards() -> void:
 		var card := _make_card(_cards[i], i)
 		_cards_box.add_child(card)
 		# slide-in animation
-		card.position += Vector2(360, 0)
+		card.position += Vector2(_slide_offset(), 0)
 		card.modulate.a = 0.4
 		var tw := card.create_tween()
 		tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		tw.set_delay(0.08 * i)
 		tw.set_parallel(true)
-		tw.tween_property(card, "position:x", card.position.x - 360.0, 0.3)
+		tw.tween_property(card, "position:x", card.position.x - _slide_offset(), 0.3)
 		tw.tween_property(card, "modulate:a", 1.0, 0.25)
 		tw.tween_property(card, "scale", Vector2.ONE, 0.3).from_scale(Vector2(0.92, 0.92))
 

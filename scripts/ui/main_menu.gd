@@ -7,6 +7,9 @@ var _panel: String = "main"
 var _container: VBoxContainer
 var _coins_label: Label
 var _update_btn: Button = null
+var _hero: AnimatedSprite2D = null
+var _decor_nodes: Array = []
+var _decor_base_y: Array = []
 
 func _ready() -> void:
 		AudioManager.play_music("music_menu")
@@ -18,6 +21,7 @@ func _ready() -> void:
 		_map_id = SaveManager.get_setting("selected_map", "forest")
 		_rebuild()
 		UpdateChecker.check()
+		get_viewport().size_changed.connect(_relayout)
 
 func _rebuild() -> void:
 		_msg_label = null
@@ -27,6 +31,9 @@ func _rebuild() -> void:
 		_build_all()
 
 func _build_all() -> void:
+		var insets := UITheme.safe_insets(get_viewport_rect().size)
+		var top_pad := insets.x
+		var bot_pad := insets.y
 		# background
 		var bg := ColorRect.new()
 		bg.color = Color("#2b2340")
@@ -36,52 +43,49 @@ func _build_all() -> void:
 		# coins
 		_coins_label = Label.new()
 		UITheme.apply_text(_coins_label, 13, UITheme.GOLD)
-		_coins_label.position = Vector2(240, 8)
-		_coins_label.size = Vector2(110, 18)
+		UITheme.anchor_top_right(_coins_label, -120, 8 + top_pad, -10, 26 + top_pad)
 		_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(_coins_label)
 		_refresh_coins()
 		# update button (only shown when a newer build exists)
 		_update_btn = Button.new()
 		UITheme.button(_update_btn, "")
-		_update_btn.position = Vector2(172, 32)
-		_update_btn.size = Vector2(178, 32)
+		UITheme.anchor_top_right(_update_btn, -188, 32 + top_pad, -10, 64 + top_pad)
 		_update_btn.visible = false
 		_update_btn.pressed.connect(_on_update_pressed)
 		add_child(_update_btn)
 		# language toggle
 		var lang_btn := Button.new()
 		UITheme.button(lang_btn, "ع / EN")
-		lang_btn.position = Vector2(6, 6)
-		lang_btn.size = Vector2(70, 30)
+		UITheme.anchor_top_left(lang_btn, 6, 6 + top_pad, 76, 36 + top_pad)
 		lang_btn.pressed.connect(_toggle_lang)
 		add_child(lang_btn)
 		# title + hero
 		var title := UITheme.title_label(DB.l("game_title"), 34, UITheme.GOLD)
-		title.position = Vector2(10, 84)
-		title.size = Vector2(340, 40)
+		UITheme.anchor_top_wide(title, 10, 78 + top_pad, -10, 134 + top_pad)
+		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		add_child(title)
 		var tag := UITheme.title_label(DB.l("tagline"), 12, UITheme.TEXT_DIM)
-		tag.position = Vector2(10, 126)
-		tag.size = Vector2(340, 16)
+		UITheme.anchor_top_wide(tag, 10, 138 + top_pad, -10, 158 + top_pad)
 		add_child(tag)
 		var tw := title.create_tween()
 		tw.set_loops()
 		tw.tween_property(title, "modulate", Color(1.1, 1.05, 0.9), 0.8)
 		tw.tween_property(title, "modulate", Color.WHITE, 0.8)
-		var hero := AnimatedSprite2D.new()
-		hero.sprite_frames = SpriteDB.frames("knight")
-		hero.scale = Vector2(5, 5)
-		hero.position = Vector2(180, 300)
-		hero.play("idle")
-		add_child(hero)
+		_hero = AnimatedSprite2D.new()
+		_hero.sprite_frames = SpriteDB.frames("knight")
+		_hero.scale = Vector2(5, 5)
+		_hero.position = Vector2(180, 300)
+		_hero.play("idle")
+		add_child(_hero)
 		# content container
 		_container = VBoxContainer.new()
-		_container.position = Vector2(30, 400)
-		_container.size = Vector2(300, 210)
+		UITheme.anchor_bottom_wide(_container, 30, -240 - bot_pad, -30, -20 - bot_pad)
+		_container.alignment = BoxContainer.ALIGNMENT_CENTER
 		_container.add_theme_constant_override("separation", 10)
 		add_child(_container)
 		_fill_panel()
+		_relayout()
 
 func _refresh_coins() -> void:
 		if _coins_label != null:
@@ -101,6 +105,18 @@ func _show_msg(message: String) -> void:
 		_msg_label.modulate.a = 1.0
 		var tw := _msg_label.create_tween()
 		tw.tween_property(_msg_label, "modulate:a", 0.0, 1.2).set_delay(1.0)
+
+## Re-positions the elements that are not Control nodes (the hero sprite and
+## the marching decorations) so they follow the real screen height.
+func _relayout() -> void:
+		var vp := get_viewport_rect().size
+		if _hero != null:
+			_hero.position = Vector2(vp.x * 0.5, vp.y * 0.42)
+		for i in range(_decor_nodes.size()):
+			var d := _decor_nodes[i] as Node2D
+			if d != null:
+				var band_top: float = maxf(170.0, vp.y - 250.0 - 200.0)
+				d.position.y = band_top + float(_decor_base_y[i])
 
 func _on_update_available(latest: String, _url: String) -> void:
 		if _update_btn == null:
@@ -137,6 +153,7 @@ func _fill_panel() -> void:
 						var hint := UITheme.title_label(DB.l("select_hero"), 16, UITheme.TEXT)
 						_container.add_child(hint)
 						var row := HBoxContainer.new()
+						row.alignment = BoxContainer.ALIGNMENT_CENTER
 						row.add_theme_constant_override("separation", 8)
 						_container.add_child(row)
 						for id in ["knight", "mage", "hunter"]:
@@ -146,6 +163,7 @@ func _fill_panel() -> void:
 						var hint2 := UITheme.title_label(DB.l("select_map"), 16, UITheme.TEXT)
 						_container.add_child(hint2)
 						var row2 := HBoxContainer.new()
+						row2.alignment = BoxContainer.ALIGNMENT_CENTER
 						row2.add_theme_constant_override("separation", 8)
 						_container.add_child(row2)
 						for id in ["forest", "desert", "ice"]:
@@ -284,6 +302,8 @@ func _map_card(md: MapData) -> Control:
 # ---------- decorative marching enemies ----------
 
 func _build_decor() -> void:
+		_decor_nodes.clear()
+		_decor_base_y.clear()
 		var names := ["slime", "bat", "skeleton", "orc", "ghost"]
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 42
@@ -292,6 +312,8 @@ func _build_decor() -> void:
 				s.sprite_frames = SpriteDB.frames(names[i])
 				s.scale = Vector2(3, 3)
 				s.position = Vector2(rng.randf_range(30.0, 330.0), rng.randf_range(430.0, 630.0))
+				_decor_nodes.append(s)
+				_decor_base_y.append(s.position.y - 430.0)
 				s.play("walk")
 				s.modulate = Color(1, 1, 1, 0.55)
 				add_child(s)

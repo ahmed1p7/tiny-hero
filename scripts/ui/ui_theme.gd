@@ -89,6 +89,58 @@ static func bar(size: Vector2, fill_color: Color, bg_color: Color, border: Color
 	pb.add_theme_stylebox_override("fill", fill_sb)
 	return pb
 
+
+## --- responsive layout helpers -------------------------------------------
+## The game is designed for a 360x640 portrait screen, but phones come in many
+## aspect ratios. These helpers anchor a control to a viewport edge instead of
+## hard-coding pixel positions, so the UI follows the real screen edges.
+
+static func anchor(c: Control, preset: int, l: float, t: float, r: float, b: float) -> void:
+	c.set_anchors_preset(preset)
+	c.offset_left = l
+	c.offset_top = t
+	c.offset_right = r
+	c.offset_bottom = b
+
+static func anchor_top_left(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_TOP_LEFT, l, t, r, b)
+
+static func anchor_top_right(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_TOP_RIGHT, l, t, r, b)
+
+static func anchor_bottom_left(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_BOTTOM_LEFT, l, t, r, b)
+
+static func anchor_bottom_right(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_BOTTOM_RIGHT, l, t, r, b)
+
+static func anchor_top_wide(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_TOP_WIDE, l, t, r, b)
+
+static func anchor_bottom_wide(c: Control, l: float, t: float, r: float, b: float) -> void:
+	anchor(c, Control.PRESET_BOTTOM_WIDE, l, t, r, b)
+
+## Pixels covered by a display cutout (notch) at the top and by the gesture
+## bar at the bottom. Returns zero on devices without either.
+static func safe_insets(vp_size: Vector2) -> Vector2:
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x <= 0.0 or win.y <= 0.0:
+		return Vector2.ZERO
+	var safe := DisplayServer.get_display_safe_area()
+	var s := vp_size / win
+	var top := float(safe.position.y) * s.y
+	var bottom := (win.y - float(safe.end.y)) * s.y
+	return Vector2(top, bottom)
+
+## Centers a panel in the viewport. Call it once the content is laid out so
+## the real size is known.
+static func center_panel(panel: Control) -> void:
+	var vp := panel.get_viewport_rect().size
+	var s := panel.get_combined_minimum_size()
+	if s.x < 1.0 or s.y < 1.0:
+		s = panel.custom_minimum_size
+	panel.position = Vector2(roundf((vp.x - s.x) * 0.5), roundf((vp.y - s.y) * 0.5))
+
 static func hspacer(w: float) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, 0)

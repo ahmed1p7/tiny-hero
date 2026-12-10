@@ -16,7 +16,6 @@ func _ready() -> void:
 	add_child(dim)
 	var panel := PanelContainer.new()
 	panel.add_theme_stylebox_override("panel", UITheme.panel_style(UITheme.BORDER, Color(0.18, 0.13, 0.3, 0.98), 3))
-	panel.position = Vector2(20, 170)
 	panel.custom_minimum_size = Vector2(320, 300)
 	add_child(panel)
 	var vb := VBoxContainer.new()
@@ -62,6 +61,8 @@ func _ready() -> void:
 	back.custom_minimum_size = Vector2(280, 36)
 	back.pressed.connect(queue_free)
 	vb.add_child(back)
+	UITheme.center_panel(panel)
+	get_viewport().size_changed.connect(func(): UITheme.center_panel(panel))
 
 func _slider_row(label_text: String, value: float, cb: Callable) -> Control:
 	var row := HBoxContainer.new()
