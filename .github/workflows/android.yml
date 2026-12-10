@@ -99,7 +99,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -161,6 +161,8 @@ jobs:
         id: ver
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_NUMBER: ${{ github.run_number }}
           TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
           set -euo pipefail
@@ -186,11 +188,17 @@ jobs:
           )
           fi
           NAME=$(printf "%s" "$VERSION" | sed "s/^v//")
-          CODE=$(python3 - "$NAME" <<"PY"
+          CODE=$(python3 - "$NAME" "$EVENT_NAME" "$RUN_NUMBER" <<"PY"
           import re, sys
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)", sys.argv[1])
           a, b, c = map(int, m.groups())
-          print(a * 1000000 + b * 1000 + c)
+          code = a * 1000000 + b * 1000 + c
+          # Release builds use the plain semver code so every release is higher
+          # than the previous one. Test artifacts from branch pushes get the run
+          # number added so two artifacts never share a versionCode.
+          if sys.argv[2] == "push":
+              code += int(sys.argv[3])
+          print(code)
           PY
           )
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
