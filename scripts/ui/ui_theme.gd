@@ -92,33 +92,16 @@ static func bar(size: Vector2, fill_color: Color, bg_color: Color, border: Color
 
 ## --- responsive layout helpers -------------------------------------------
 ## The game is designed for a 360x640 portrait screen, but phones come in many
-## aspect ratios. These helpers anchor a control to a viewport edge instead of
-## hard-coding pixel positions, so the UI follows the real screen edges.
+## aspect ratios. The screens place their elements by hand from the real
+## viewport size (see Control.position / Control.size) instead of using
+## anchors: the engine rewrites the offsets of an anchored control when the
+## window is resized after the first layout, which pushed the bottom panel
+## off the screen on some phones.
 
-static func anchor(c: Control, preset: int, l: float, t: float, r: float, b: float) -> void:
-	c.set_anchors_preset(preset)
-	c.offset_left = l
-	c.offset_top = t
-	c.offset_right = r
-	c.offset_bottom = b
-
-static func anchor_top_left(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_TOP_LEFT, l, t, r, b)
-
-static func anchor_top_right(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_TOP_RIGHT, l, t, r, b)
-
-static func anchor_bottom_left(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_BOTTOM_LEFT, l, t, r, b)
-
-static func anchor_bottom_right(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_BOTTOM_RIGHT, l, t, r, b)
-
-static func anchor_top_wide(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_TOP_WIDE, l, t, r, b)
-
-static func anchor_bottom_wide(c: Control, l: float, t: float, r: float, b: float) -> void:
-	anchor(c, Control.PRESET_BOTTOM_WIDE, l, t, r, b)
+## Puts a control at an exact position and size on the screen.
+static func place(c: Control, pos: Vector2, size: Vector2) -> void:
+	c.position = pos
+	c.size = size
 
 ## Pixels covered by a display cutout (notch) at the top and by the gesture
 ## bar at the bottom. Returns zero on devices without either.
@@ -126,10 +109,20 @@ static func safe_insets(vp_size: Vector2) -> Vector2:
 	var win := Vector2(DisplayServer.window_get_size())
 	if win.x <= 0.0 or win.y <= 0.0:
 		return Vector2.ZERO
+	var screen := Vector2(DisplayServer.screen_get_size())
 	var safe := DisplayServer.get_display_safe_area()
 	var s := vp_size / win
-	var top := float(safe.position.y) * s.y
-	var bottom := (win.y - float(safe.end.y)) * s.y
+	var top := 0.0
+	var bottom := 0.0
+	# The safe area only describes a cutout when the game covers the whole
+	# display. When the window is smaller than the display it reports the
+	# part of the screen that is hidden behind other windows, which is not a
+	# cutout at all and pushed the bottom panel off the screen.
+	if absf(screen.x - win.x) <= 1.0 and absf(screen.y - win.y) <= 1.0:
+		top = float(safe.position.y) * s.y
+		bottom = (win.y - float(safe.end.y)) * s.y
+	top = clampf(top, 0.0, vp_size.y * 0.2)
+	bottom = clampf(bottom, 0.0, vp_size.y * 0.2)
 	return Vector2(top, bottom)
 
 ## Centers a panel in the viewport. Call it once the content is laid out so

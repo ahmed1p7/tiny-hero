@@ -1,5 +1,10 @@
 extends Control
 ## Main menu: title screen, hero select, map select, links to shop & settings.
+##
+## Every element is placed by hand from the real viewport size (see _relayout).
+## Anchors are not used on purpose: the engine rewrites the offsets of an
+## anchored control when the window is resized after the first layout, which
+## left the bottom panel in the middle of the screen on some devices.
 
 var _char_id: String = "knight"
 var _map_id: String = "forest"
@@ -7,9 +12,20 @@ var _panel: String = "main"
 var _container: VBoxContainer
 var _coins_label: Label
 var _update_btn: Button = null
+var _lang_btn: Button = null
+var _title: Label = null
+var _tag: Label = null
+var _bg: ColorRect = null
 var _hero: AnimatedSprite2D = null
 var _decor_nodes: Array = []
 var _decor_base_y: Array = []
+var _compact: bool = false
+
+# The title block (language button, coins, title, tagline) ends here. The
+# bottom panel is placed below it and never overlaps it.
+const TOP_BLOCK := 172.0
+const SIDE_MARGIN := 30.0
+const BOTTOM_MARGIN := 20.0
 
 func _ready() -> void:
 		AudioManager.play_music("music_menu")
@@ -29,49 +45,47 @@ func _rebuild() -> void:
 				c.queue_free()
 		await get_tree().process_frame
 		_build_all()
+		await get_tree().process_frame
+		_relayout()
 
 func _build_all() -> void:
 		var insets := UITheme.safe_insets(get_viewport_rect().size)
 		var top_pad := insets.x
 		var bot_pad := insets.y
 		# background
-		var bg := ColorRect.new()
-		bg.color = Color("#2b2340")
-		bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-		add_child(bg)
+		_bg = ColorRect.new()
+		_bg.color = Color("#2b2340")
+		_bg.position = Vector2.ZERO
+		_bg.size = get_viewport_rect().size
+		add_child(_bg)
 		_build_decor()
 		# coins
 		_coins_label = Label.new()
 		UITheme.apply_text(_coins_label, 13, UITheme.GOLD)
-		UITheme.anchor_top_right(_coins_label, -120, 8 + top_pad, -10, 26 + top_pad)
 		_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		add_child(_coins_label)
 		_refresh_coins()
 		# update button (only shown when a newer build exists)
 		_update_btn = Button.new()
 		UITheme.button(_update_btn, "")
-		UITheme.anchor_top_right(_update_btn, -188, 32 + top_pad, -10, 64 + top_pad)
 		_update_btn.visible = false
 		_update_btn.pressed.connect(_on_update_pressed)
 		add_child(_update_btn)
 		# language toggle
-		var lang_btn := Button.new()
-		UITheme.button(lang_btn, "ع / EN")
-		UITheme.anchor_top_left(lang_btn, 6, 6 + top_pad, 76, 36 + top_pad)
-		lang_btn.pressed.connect(_toggle_lang)
-		add_child(lang_btn)
-		# title + hero
-		var title := UITheme.title_label(DB.l("game_title"), 34, UITheme.GOLD)
-		UITheme.anchor_top_wide(title, 10, 78 + top_pad, -10, 134 + top_pad)
-		title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		add_child(title)
-		var tag := UITheme.title_label(DB.l("tagline"), 12, UITheme.TEXT_DIM)
-		UITheme.anchor_top_wide(tag, 10, 138 + top_pad, -10, 158 + top_pad)
-		add_child(tag)
-		var tw := title.create_tween()
+		_lang_btn = Button.new()
+		UITheme.button(_lang_btn, "ع / EN")
+		_lang_btn.pressed.connect(_toggle_lang)
+		add_child(_lang_btn)
+		# title + tagline
+		_title = UITheme.title_label(DB.l("game_title"), 34, UITheme.GOLD)
+		_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		add_child(_title)
+		_tag = UITheme.title_label(DB.l("tagline"), 12, UITheme.TEXT_DIM)
+		add_child(_tag)
+		var tw := _title.create_tween()
 		tw.set_loops()
-		tw.tween_property(title, "modulate", Color(1.1, 1.05, 0.9), 0.8)
-		tw.tween_property(title, "modulate", Color.WHITE, 0.8)
+		tw.tween_property(_title, "modulate", Color(1.1, 1.05, 0.9), 0.8)
+		tw.tween_property(_title, "modulate", Color.WHITE, 0.8)
 		_hero = AnimatedSprite2D.new()
 		_hero.sprite_frames = SpriteDB.frames("knight")
 		_hero.scale = Vector2(5, 5)
@@ -80,7 +94,6 @@ func _build_all() -> void:
 		add_child(_hero)
 		# content container
 		_container = VBoxContainer.new()
-		UITheme.anchor_bottom_wide(_container, 30, -240 - bot_pad, -30, -20 - bot_pad)
 		_container.alignment = BoxContainer.ALIGNMENT_CENTER
 		_container.add_theme_constant_override("separation", 10)
 		add_child(_container)
@@ -96,33 +109,87 @@ var _msg_label: Label = null
 func _show_msg(message: String) -> void:
 		if _msg_label == null:
 				_msg_label = Label.new()
-				_msg_label.position = Vector2(10, 210)
-				_msg_label.size = Vector2(340, 20)
 				_msg_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				add_child(_msg_label)
 		UITheme.apply_text(_msg_label, 12, UITheme.GOLD)
 		_msg_label.text = message
 		_msg_label.modulate.a = 1.0
 		var tw := _msg_label.create_tween()
-		tw.tween_property(_msg_label, "modulate:a", 0.0, 1.2).set_delay(1.0)
+		tw.tween_property(_msg_label, "modulate:a", Color(0.0, 0.0, 0.0, 0.0), 1.2).set_delay(1.0)
+		_relayout()
 
-## Re-positions the elements that are not Control nodes (the hero sprite and
-## the marching decorations) so they follow the real screen height.
+## Places every element on the real screen size. Called when the menu is built,
+## after every panel change and whenever the screen size changes.
 func _relayout() -> void:
 		var vp := get_viewport_rect().size
+		if vp.x < 1.0 or vp.y < 1.0:
+				return
+		var insets := UITheme.safe_insets(vp)
+		var top_pad := insets.x
+		var bot_pad := insets.y
+		# background
+		if _bg != null:
+				_bg.position = Vector2.ZERO
+				_bg.size = vp
+		# top cluster
+		if _lang_btn != null:
+				_lang_btn.position = Vector2(6, 6 + top_pad)
+				_lang_btn.size = Vector2(70, 30)
+		if _coins_label != null:
+				_coins_label.position = Vector2(vp.x - 120, 8 + top_pad)
+				_coins_label.size = Vector2(110, 26)
+		if _update_btn != null:
+				_update_btn.position = Vector2(vp.x - 188, 32 + top_pad)
+				_update_btn.size = Vector2(178, 32)
+		if _title != null:
+				_title.position = Vector2(10, 78 + top_pad)
+				_title.size = Vector2(vp.x - 20, 56)
+		if _tag != null:
+				_tag.position = Vector2(10, 138 + top_pad)
+				_tag.size = Vector2(vp.x - 20, 20)
+		# bottom panel: it takes the height its content needs, so nothing can
+		# spill past the bottom edge of the screen
+		var panel_top := _layout_panel(vp, top_pad, bot_pad)
+		# hero sprite and decorations live in the free space above the panel
+		var free_top := TOP_BLOCK + top_pad
+		var free_bottom := maxf(free_top + 90.0, panel_top - 8.0)
 		if _hero != null:
-			_hero.position = Vector2(vp.x * 0.5, vp.y * 0.42)
+				_hero.position = Vector2(vp.x * 0.5, free_top + (free_bottom - free_top) * 0.42)
 		for i in range(_decor_nodes.size()):
-			var d := _decor_nodes[i] as Node2D
-			if d != null:
-				var band_top: float = maxf(170.0, vp.y - 250.0 - 200.0)
-				d.position.y = band_top + float(_decor_base_y[i])
+				var d := _decor_nodes[i] as Node2D
+				if d != null:
+						d.position.y = free_bottom - 150.0 + float(_decor_base_y[i]) * 0.55
+		if _msg_label != null:
+				_msg_label.position = Vector2(10, free_top + 6.0)
+				_msg_label.size = Vector2(vp.x - 20, 24)
+
+## Places the bottom panel so that it sits above the bottom edge of the screen
+## and is exactly as tall as its content. Returns the top edge of the panel.
+func _layout_panel(vp: Vector2, top_pad: float, bot_pad: float) -> float:
+		if _container == null:
+				return vp.y
+		var need := _container.get_combined_minimum_size().y
+		var bottom := vp.y - (BOTTOM_MARGIN + bot_pad)
+		var limit := TOP_BLOCK + top_pad
+		# Not enough room for the content: shrink the cards once and try again.
+		if need > bottom - limit:
+				if not _compact:
+						_compact = true
+						_fill_panel()
+						call_deferred("_relayout")
+						return bottom
+				need = bottom - limit
+		var top := bottom - need
+		_container.position = Vector2(SIDE_MARGIN, top)
+		_container.size = Vector2(vp.x - SIDE_MARGIN * 2.0, need)
+		return top
 
 func _on_update_available(latest: String, _url: String) -> void:
 		if _update_btn == null:
 				return
 		_update_btn.text = "%s %s" % [DB.l("update_available"), latest]
 		_update_btn.visible = true
+		_relayout()
 
 func _on_update_checked(current: String, latest: String, has_update: bool) -> void:
 		if has_update:
@@ -141,6 +208,8 @@ func _toggle_lang() -> void:
 		EventBus.language_changed.emit()
 
 func _fill_panel() -> void:
+		if _container == null:
+				return
 		for c in _container.get_children():
 				c.queue_free()
 		match _panel:
@@ -158,7 +227,7 @@ func _fill_panel() -> void:
 						_container.add_child(row)
 						for id in ["knight", "mage", "hunter"]:
 								row.add_child(_char_card(DB.characters[id]))
-						_add_menu_button(DB.l("back"), func(): _set_panel("main"), true)
+						_add_menu_button(DB.l("back"), func(): _set_panel("main"))
 				"map":
 						var hint2 := UITheme.title_label(DB.l("select_map"), 16, UITheme.TEXT)
 						_container.add_child(hint2)
@@ -181,12 +250,18 @@ func _add_menu_button(text: String, cb: Callable, small: bool = false, parent: N
 		if parent == null:
 				_container.add_child(b)
 		else:
+				# Buttons that share a row split the available width, so they never
+				# stick out of the screen on a narrow phone.
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.custom_minimum_size = Vector2(96, 38 if not small else 34)
 				parent.add_child(b)
 		b.pressed.connect(cb)
 
 func _set_panel(p: String) -> void:
 		_panel = p
 		_fill_panel()
+		await get_tree().process_frame
+		_relayout()
 
 func _on_play() -> void:
 		_set_panel("char")
@@ -220,7 +295,7 @@ func _char_card(cd: CharacterData) -> Control:
 		var icon := TextureRect.new()
 		icon.texture = SpriteDB.texture(cd.portrait)
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(70, 70)
+		icon.custom_minimum_size = Vector2(48, 48) if _compact else Vector2(70, 70)
 		col.add_child(icon)
 		var name_l := Label.new()
 		name_l.text = cd.name_for(SaveManager.get_setting("language", "ar"))
@@ -232,7 +307,7 @@ func _char_card(cd: CharacterData) -> Control:
 						if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 								_char_id = cd.id
 								EventBus.sfx_requested.emit("ui")
-								_fill_panel())
+								_set_panel(_panel))
 		else:
 				var lock := Label.new()
 				lock.text = "%s\n%d %s" % [DB.l("locked"), cd.price, DB.l("coins")]
@@ -247,7 +322,7 @@ func _char_card(cd: CharacterData) -> Control:
 								SaveManager.unlock_character(cd.id)
 								_char_id = cd.id
 								EventBus.sfx_requested.emit("chest")
-								_fill_panel()
+								_set_panel(_panel)
 						else:
 								EventBus.notify_player.emit(DB.l("not_enough")))
 				col.add_child(buy)
@@ -266,7 +341,7 @@ func _map_card(md: MapData) -> Control:
 		var thumb := TextureRect.new()
 		thumb.texture = SpriteDB.texture(md.thumb)
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		thumb.custom_minimum_size = Vector2(86, 64)
+		thumb.custom_minimum_size = Vector2(60, 44) if _compact else Vector2(86, 64)
 		col.add_child(thumb)
 		var name_l := Label.new()
 		name_l.text = md.name_for(SaveManager.get_setting("language", "ar"))
@@ -278,7 +353,7 @@ func _map_card(md: MapData) -> Control:
 						if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 								_map_id = md.id
 								EventBus.sfx_requested.emit("ui")
-								_fill_panel())
+								_set_panel(_panel))
 		else:
 				var lock := Label.new()
 				lock.text = "%s\n%d %s" % [DB.l("locked"), md.price, DB.l("coins")]
@@ -293,7 +368,7 @@ func _map_card(md: MapData) -> Control:
 								SaveManager.unlock_map(md.id)
 								_map_id = md.id
 								EventBus.sfx_requested.emit("chest")
-								_fill_panel()
+								_set_panel(_panel)
 						else:
 								EventBus.notify_player.emit(DB.l("not_enough")))
 				col.add_child(buy)

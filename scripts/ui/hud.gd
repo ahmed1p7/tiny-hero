@@ -8,6 +8,8 @@ extends Control
 
 var player: Node2D = null
 
+var _pause_btn: Button
+var _coin_icon: TextureRect
 var _xp_bar: ProgressBar
 var _lv_label: Label
 var _hp_bar: ProgressBar
@@ -31,8 +33,9 @@ func _ready() -> void:
         _build()
         _connect()
         _layout()
+        # get_viewport() and get_window() return the same object for the root
+        # window, so this signal must only be connected once.
         get_viewport().size_changed.connect(_layout)
-        get_window().size_changed.connect(_layout)
         EventBus.xp_changed.emit(GameManager.level, GameManager.xp, GameManager.xp_next)
         EventBus.hp_changed.emit(100.0, 100.0)
         EventBus.coins_changed.emit(SaveManager.get_coins())
@@ -65,7 +68,8 @@ func _layout() -> void:
         var w := vp.x
         var h := vp.y
 
-        size = vp
+        # The root keeps its full rect anchors; only the children are
+        # placed by hand.
         _xp_bar.position = Vector2(6, 6 + top)
         _xp_bar.size = Vector2(maxf(120.0, w - 50.0), 12)
         _lv_label.position = Vector2(w - 40, 3 + top)
@@ -74,6 +78,12 @@ func _layout() -> void:
         _timer_label.size = Vector2(92, 24)
         _kills_label.position = Vector2(140, 26 + top)
         _kills_label.size = Vector2(60, 18)
+        _pause_btn.position = Vector2(6, 22 + top)
+        _pause_btn.size = Vector2(30, 26)
+        _coin_icon.position = Vector2(w - 122, 24 + top)
+        _coin_icon.size = Vector2(18, 18)
+        _coins_label.position = Vector2(w - 100, 24 + top)
+        _coins_label.size = Vector2(72, 18)
         _hp_bar.position = Vector2(6, 60 + top)
         _hp_bar.size = Vector2(180, 14)
         _hp_label.position = Vector2(6, 62 + top)
@@ -98,11 +108,11 @@ func _build() -> void:
         UITheme.apply_text(_lv_label, 11, UITheme.GOLD)
         add_child(_lv_label)
         # row 2: pause, timer, coins, kills
-        var pause_btn := Button.new()
-        UITheme.button(pause_btn, "II")
-        pause_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-        pause_btn.pressed.connect(_on_pause)
-        add_child(pause_btn)
+        _pause_btn = Button.new()
+        UITheme.button(_pause_btn, "II")
+        _pause_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+        _pause_btn.pressed.connect(_on_pause)
+        add_child(_pause_btn)
         _timer_label = Label.new()
         _timer_label.text = "00:00"
         UITheme.apply_text(_timer_label, 17, UITheme.TEXT)
@@ -111,10 +121,10 @@ func _build() -> void:
         _kills_label = Label.new()
         UITheme.apply_text(_kills_label, 12, UITheme.TEXT_DIM)
         add_child(_kills_label)
-        var coin_icon := TextureRect.new()
-        coin_icon.texture = SpriteDB.texture("coin")
-        coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-        add_child(coin_icon)
+        _coin_icon = TextureRect.new()
+        _coin_icon.texture = SpriteDB.texture("coin")
+        _coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+        add_child(_coin_icon)
         _coins_label = Label.new()
         UITheme.apply_text(_coins_label, 12, UITheme.GOLD)
         add_child(_coins_label)
