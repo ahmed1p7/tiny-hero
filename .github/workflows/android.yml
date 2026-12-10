@@ -133,6 +133,21 @@ jobs:
           unzip -q templates.tpz -d /tmp/tpl
           mkdir -p "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable"
           cp /tmp/tpl/templates/* "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+          ls "$HOME/.local/share/godot/export_templates/$GODOT_VERSION.stable/"
+
+      - name: Configure Godot editor settings
+        run: |
+          set -euo pipefail
+          # Godot keeps the Android SDK / Java paths in the editor settings, not
+          # only in the environment, so the exporter cannot find them otherwise.
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.2.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+          cat "$HOME/.config/godot/editor_settings-4.2.tres"
 
       - name: Resolve version
         id: ver
@@ -222,7 +237,7 @@ jobs:
             echo "::error::Godot reported script errors"
             exit 1
           fi
-          godot --headless --path . --export-release "Android" "builds/tiny-hero-${{ steps.ver.outputs.name }}.apk" 2>&1 | tee export.log
+          godot --headless --verbose --path . --export-release "Android" "builds/tiny-hero-${{ steps.ver.outputs.name }}.apk" 2>&1 | tee export.log
           ls -la builds/
 
       - name: Verify signature
