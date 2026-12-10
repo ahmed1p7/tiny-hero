@@ -161,7 +161,6 @@ jobs:
         id: ver
         env:
           INPUT_VERSION: ${{ inputs.version }}
-          EVENT_NAME: ${{ github.event_name }}
           RUN_NUMBER: ${{ github.run_number }}
           TAG_NAME: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
         run: |
@@ -188,16 +187,14 @@ jobs:
           )
           fi
           NAME=$(printf "%s" "$VERSION" | sed "s/^v//")
-          CODE=$(python3 - "$NAME" "$EVENT_NAME" "$RUN_NUMBER" <<"PY"
+          CODE=$(python3 - "$NAME" "$RUN_NUMBER" <<"PY"
           import re, sys
           m = re.match(r"^(\d+)\.(\d+)\.(\d+)", sys.argv[1])
           a, b, c = map(int, m.groups())
-          code = a * 1000000 + b * 1000 + c
-          # Release builds use the plain semver code so every release is higher
-          # than the previous one. Test artifacts from branch pushes get the run
-          # number added so two artifacts never share a versionCode.
-          if sys.argv[2] == "push":
-              code += int(sys.argv[3])
+          # Strictly increasing android versionCode: the semver parts dominate
+          # and the run number only adds a small unique suffix, so every build
+          # is installable over the previous one (Android refuses downgrades).
+          code = a * 100000000 + b * 100000 + c * 1000 + (int(sys.argv[2]) % 1000)
           print(code)
           PY
           )
