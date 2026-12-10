@@ -1,11 +1,15 @@
-# Godot 4 generated files
+# Godot editor cache
 .godot/
-*.translation
-export.cfg
+
+# Local exports
+builds/
 *.apk
 *.aab
-*.keystore
-*.jks
-build/
-assets/icons/
+
+# Decoded binary keystore (the text version android/keystore.b64 is what gets committed)
+android/*.keystore
+android/*.jks
+
+# OS junk
 .DS_Store
+Thumbs.db
