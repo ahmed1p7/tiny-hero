@@ -19,6 +19,9 @@ func build() -> Array:
         f.tint = Color(1.0, 1.0, 0.96)
         f.decor = ["prop_tree", "prop_tree2", "prop_rock", "prop_bush", "prop_flower_r", "prop_flower_b", "prop_tuft"]
         f.decor_per_thousand = 9
+        f.landmarks = ["lm_forest_tree", "lm_forest_obelisk", "lm_forest_ruins", "lm_forest_gate", "lm_forest_shroom"]
+        f.dusk_tint = Color(1.06, 0.88, 0.72)
+        f.night_tint = Color(0.44, 0.52, 0.78)
         f.enemies = [
                 {"id": "slime", "weight": 42}, {"id": "bat", "weight": 26},
                 {"id": "skeleton", "weight": 22}, {"id": "orc", "weight": 14},
@@ -38,6 +41,9 @@ func build() -> Array:
         d.tint = Color(1.06, 0.98, 0.88)
         d.decor = ["prop_cactus", "prop_cactus2", "prop_rock2", "prop_skullpile", "prop_deadtree"]
         d.decor_per_thousand = 6
+        d.landmarks = ["lm_desert_ruins", "lm_desert_obelisk", "lm_desert_gate", "lm_desert_cave"]
+        d.dusk_tint = Color(1.18, 0.78, 0.58)
+        d.night_tint = Color(0.40, 0.46, 0.70)
         d.enemies = [
                 {"id": "slime", "weight": 26}, {"id": "bat", "weight": 20},
                 {"id": "skeleton", "weight": 24}, {"id": "orc", "weight": 26},
@@ -58,6 +64,9 @@ func build() -> Array:
         i.tint = Color(0.92, 0.97, 1.08)
         i.decor = ["prop_icepike", "prop_icepike2", "prop_crystal", "prop_rock", "prop_deadtree"]
         i.decor_per_thousand = 7
+        i.landmarks = ["lm_ice_cave", "lm_ice_monolith", "lm_ice_gate"]
+        i.dusk_tint = Color(0.86, 0.84, 1.05)
+        i.night_tint = Color(0.38, 0.48, 0.92)
         i.enemies = [
                 {"id": "slime", "weight": 24}, {"id": "bat", "weight": 16},
                 {"id": "skeleton", "weight": 20}, {"id": "orc", "weight": 18},
