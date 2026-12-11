@@ -19,7 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  GODOT_VERSION: "4.2.2"
+  GODOT_VERSION: "4.3"
   REPO: "${{ github.repository }}"
 
 jobs:

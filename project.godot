@@ -5,7 +5,7 @@ config_version=5
 config/name="Tiny Hero"
 config/description="A tiny hero. A huge horde. Ten minutes to glory."
 run/main_scene="res://scenes/main_menu.tscn"
-config/features=PackedStringArray("4.2")
+config/features=PackedStringArray("4.3")
 config/icon="res://icon.svg"
 
 [autoload]
