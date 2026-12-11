@@ -4,6 +4,11 @@
 - 🔄 تحديث تلقائي من GitHub: تحسينات، استقرار، وأحدث المحتوى.
 - 🔄 Auto build from GitHub: improvements, stability, and the latest content.
 
+## v1.0.6
+
+### 🐛 إصلاحات — Fixed
+- **رسالة التحديث ما كانت تختفي**: التween كان بيحط `Color` بمتغيّر `modulate:a` (رقم عشري) — فكان Godot بيسجّل خطأ "Type mismatch between initial and final value: float and Color" والرسالة ما بتختفي. اتصلّح.
+
 ## v1.0.5
 
 ### 🐛 إصلاحات — Fixed

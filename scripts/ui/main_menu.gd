@@ -119,7 +119,7 @@ func _show_msg(message: String) -> void:
 		_msg_label.text = message
 		_msg_label.modulate.a = 1.0
 		var tw := _msg_label.create_tween()
-		tw.tween_property(_msg_label, "modulate:a", Color(0.0, 0.0, 0.0, 0.0), 1.2).set_delay(1.0)
+		tw.tween_property(_msg_label, "modulate:a", 0.0, 1.2).set_delay(1.0)
 		_relayout()
 
 ## Shows the log of the session that died last time, so the player can
