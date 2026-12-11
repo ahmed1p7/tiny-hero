@@ -34,6 +34,7 @@ func check(force: bool = false) -> void:
 	if _done and not force:
 		return
 	_running = true
+	print("[T] update: check start")
 	var http := HTTPRequest.new()
 	http.timeout = TIMEOUT
 	http.use_threads = true
@@ -50,6 +51,7 @@ func check(force: bool = false) -> void:
 
 
 func _on_request_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray, http: Node) -> void:
+	print("[T] update: response result=", result, " code=", code, " bytes=", body.size())
 	_running = false
 	_done = true
 	if is_instance_valid(http):

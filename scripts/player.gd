@@ -31,6 +31,7 @@ var _bob_time: float = 0.0
 var _base_scale := Vector2(3, 3)
 
 func _ready() -> void:
+        print("[T] player: ready")
         add_to_group("player")
         var sheet: String = GameManager.character.sheet if GameManager.character != null else "knight"
         _sprite = AnimatedSprite2D.new()

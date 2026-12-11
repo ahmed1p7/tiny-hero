@@ -28,6 +28,7 @@ var _banner: Label
 var _low_hp: ColorRect
 
 func _ready() -> void:
+        print("[T] hud: ready")
         set_anchors_preset(Control.PRESET_FULL_RECT)
         mouse_filter = Control.MOUSE_FILTER_IGNORE
         _build()
@@ -62,6 +63,7 @@ func _connect() -> void:
 ## Places every element relative to the real screen edges.
 func _layout() -> void:
         var vp := get_viewport().get_visible_rect().size
+        print("[T] hud: layout vp=", vp)
         var insets := UITheme.safe_insets(vp)
         var top := insets.x
         var bot := insets.y

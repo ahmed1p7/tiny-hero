@@ -29,6 +29,7 @@ const SIDE_MARGIN := 30.0
 const BOTTOM_MARGIN := 20.0
 
 func _ready() -> void:
+		print("[T] menu: ready")
 		AudioManager.play_music("music_menu")
 		EventBus.language_changed.connect(_rebuild)
 		EventBus.notify_player.connect(_show_msg)
@@ -50,6 +51,7 @@ func _rebuild() -> void:
 		_relayout()
 
 func _build_all() -> void:
+		print("[T] menu: build_all")
 		var insets := UITheme.safe_insets(get_viewport_rect().size)
 		var top_pad := insets.x
 		var bot_pad := insets.y
@@ -181,6 +183,7 @@ func _relayout() -> void:
 		# bottom panel: it takes the height its content needs, so nothing can
 		# spill past the bottom edge of the screen
 		var panel_top := _layout_panel(vp, top_pad, bot_pad)
+		print("[T] menu: relayout vp=", vp, " panel_top=", panel_top)
 		# hero sprite and decorations live in the free space above the panel
 		var free_top := TOP_BLOCK + top_pad
 		var free_bottom := maxf(free_top + 90.0, panel_top - 8.0)
@@ -244,6 +247,7 @@ func _toggle_lang() -> void:
 		EventBus.language_changed.emit()
 
 func _fill_panel() -> void:
+		print("[T] menu: fill_panel=", _panel)
 		if _container == null:
 				return
 		for c in _container.get_children():

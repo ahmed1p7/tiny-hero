@@ -16,6 +16,7 @@ var _results_open: bool = false
 var _sway_mat: ShaderMaterial
 
 func _ready() -> void:
+        print("[T] world: ready")
         AudioManager.play_music("music_game")
         EventBus.level_up.connect(func(_lv): _open_cards(false))
         EventBus.chest_picked.connect(func(): _open_cards(true))
@@ -38,6 +39,7 @@ func _exit_tree() -> void:
 # ---------- build ----------
 
 func _build_map() -> void:
+        print("[T] world: build_map")
         var ground := Sprite2D.new()
         ground.texture = SpriteDB.ground(GameManager.map.id)
         ground.centered = false
@@ -72,6 +74,7 @@ func _build_map() -> void:
                 ysort.add_child(s)
 
 func _build_entities() -> void:
+        print("[T] world: build_entities")
         var pickups := Node2D.new()
         pickups.name = "Pickups"
         add_child(pickups)
@@ -95,6 +98,7 @@ func _build_entities() -> void:
         cam.position = player.position
 
 func _build_ui() -> void:
+        print("[T] world: build_ui")
         var ui := CanvasLayer.new()
         ui.name = "UI"
         ui.process_mode = Node.PROCESS_MODE_ALWAYS
