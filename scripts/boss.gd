@@ -11,6 +11,8 @@ var _shadow: Sprite2D
 var _warn: Sprite2D
 var _light: PointLight2D
 var _mat: ShaderMaterial
+var _ground_warn: Sprite2D = null
+var _anchor_y: float = -40.0
 var _state: String = "chase"
 var _state_time: float = 0.0
 var _pattern_idx: int = 0
@@ -32,21 +34,21 @@ func _ready() -> void:
         _sprite.material = _mat
         _shadow = Sprite2D.new()
         _shadow.texture = SpriteDB.texture("vfx_shadow")
-        _shadow.position = Vector2(0, 16)
+        _shadow.position = Vector2(0, 10)
         _shadow.scale = Vector2(3.2, 1.6)
         add_child(_shadow)
         _warn = Sprite2D.new()
         _warn.texture = SpriteDB.texture("vfx_glow_ring")
-        _warn.scale = Vector2(2.5, 2.5)
+        _warn.scale = Vector2(2.0, 2.0)
         _warn.modulate = Color(1.0, 0.3, 0.3, 0.0)
-        _warn.position = Vector2(0, -14)
+        _warn.position = Vector2(0, -40)
         add_child(_warn)
         _light = PointLight2D.new()
         _light.texture = SpriteDB.texture("light_gradient")
         _light.texture_scale = 3.0
         _light.energy = 0.9
         _light.color = Color("#e884b4")
-        _light.position = Vector2(0, -14)
+        _light.position = Vector2(0, -40)
         add_child(_light)
         var shape := CollisionShape2D.new()
         var circle := CircleShape2D.new()
@@ -61,9 +63,18 @@ func setup(d: EnemyData, pos: Vector2, hp_mult: float) -> void:
         _spawn_max = hp
         position = pos
         _sprite.sprite_frames = SpriteDB.frames(d.sheet)
-        _base_scale = Vector2(3, 3) * d.scale
+        # boss art is already 96/128px - the scale is a direct multiplier
+        _base_scale = Vector2.ONE * d.scale
         _sprite.scale = _base_scale
         _sprite.play("idle")
+        var cell: float = float(DB.sheet_layout[d.sheet]["cell"])
+        _anchor_y = -cell * 0.45 * d.scale
+        _sprite.position = Vector2(0, _anchor_y)
+        _warn.position = Vector2(0, _anchor_y * 0.75)
+        _light.position = Vector2(0, _anchor_y * 0.75)
+        _light.texture_scale = 3.0 * d.scale
+        _shadow.scale = Vector2(2.4, 1.2) * d.scale
+        _warn.scale = Vector2(1.2, 1.2) * d.scale
         active = true
         add_to_group("enemies")
         add_to_group("boss")
@@ -97,6 +108,8 @@ func _physics_process(delta: float) -> void:
                 "telegraph":
                         velocity = Vector2.ZERO
                         _warn.modulate.a = 0.5 + absf(sin(_state_time * 20.0)) * 0.4
+                        if _ground_warn != null:
+                                _ground_warn.modulate.a = 0.4 + absf(sin(_state_time * 20.0)) * 0.25
                         _mat.set_shader_parameter("flash_amount", absf(sin(_state_time * 20.0)) * 0.6)
                         if _state_time <= 0.0:
                                 _start_pattern(dir)
@@ -123,6 +136,47 @@ func _pick_pattern() -> void:
         _state_time = 0.8
         _pattern_idx = (_pattern_idx + 1) % data.boss_patterns.size()
         _sprite.play("attack")
+        _show_ground_warn(data.boss_patterns[_pattern_idx])
+
+## Ground danger decal during telegraph so the attack is readable and dodgeable.
+func _show_ground_warn(p: String) -> void:
+        _clear_ground_warn()
+        var player := get_tree().get_first_node_in_group("player") as Node2D
+        if player == null:
+                return
+        match p:
+                "dash_charge":
+                        var dir: Vector2 = (player.position - position).normalized()
+                        var length: float = minf(420.0, position.distance_to(player.position) + 120.0)
+                        var w := Sprite2D.new()
+                        w.texture = SpriteDB.texture("vfx_warn_ring")
+                        w.modulate = Color(1.0, 0.3, 0.3, 0.5)
+                        w.position = position + dir * (length * 0.5) + Vector2(0, 8)
+                        w.rotation = dir.angle()
+                        w.scale = Vector2(length / 64.0, 54.0 / 16.0)
+                        w.z_index = -2
+                        get_parent().add_child(w)
+                        _ground_warn = w
+                _:
+                        var z := Sprite2D.new()
+                        z.texture = SpriteDB.texture("vfx_warn_zone")
+                        z.modulate = Color(1.0, 0.3, 0.3, 0.5)
+                        var center: Vector2 = position
+                        if p == "ice_volley" or p == "spiral_shots":
+                                center = center.move_toward(player.position, 90.0)
+                        z.position = center + Vector2(0, 8)
+                        z.scale = Vector2.ONE * (3.4 if p != "shockwave" else 4.6)
+                        z.z_index = -2
+                        get_parent().add_child(z)
+                        _ground_warn = z
+
+func _clear_ground_warn() -> void:
+        if _ground_warn != null and is_instance_valid(_ground_warn):
+                var w := _ground_warn
+                var tw := w.create_tween()
+                tw.tween_property(w, "modulate:a", 0.0, 0.2)
+                tw.tween_callback(w.queue_free)
+        _ground_warn = null
 
 func _start_pattern(dir: Vector2) -> void:
         _state = "pattern"
@@ -130,6 +184,7 @@ func _start_pattern(dir: Vector2) -> void:
         _t_sub = 0.0
         _mat.set_shader_parameter("flash_amount", 0.0)
         _warn.modulate.a = 0.0
+        _clear_ground_warn()
         var p: String = data.boss_patterns[_pattern_idx]
         match p:
                 "dash_charge":

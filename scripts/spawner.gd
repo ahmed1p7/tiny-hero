@@ -91,7 +91,7 @@ func _spawn_ring(count: int, elite: bool) -> void:
                 var d: EnemyData = _pick_enemy(GameManager.time_elapsed)
                 var angle := randf() * TAU
                 var pos: Vector2 = player.position + Vector2(cos(angle), sin(angle)) * 420.0
-                pos = pos.clamp(Vector2(24, 24), Vector2(1896, 1896))
+                pos = pos.clamp(Player.BOUNDS.position, Player.BOUNDS.end)
                 spawn_enemy(d, pos, elite)
 
 func _acquire_enemy() -> Node2D:
@@ -136,7 +136,7 @@ func _event_bat_swarm(_t: float) -> void:
         for i in range(22):
                 var pos := Vector2(player.position.x + side * (400.0 + randf() * 60.0),
                                 player.position.y - 200.0 + i * 18.0)
-                pos = pos.clamp(Vector2(24, 24), Vector2(1896, 1896))
+                pos = pos.clamp(Player.BOUNDS.position, Player.BOUNDS.end)
                 var e := _acquire_enemy() as Node2D
                 e.setup(d, false, pos, hp_mult() * 0.6, speed_mult())
                 active.append(e)
@@ -149,7 +149,7 @@ func _event_ring_surround() -> void:
         for i in range(20):
                 var angle: float = TAU * i / 20.0
                 var pos: Vector2 = player.position + Vector2(cos(angle), sin(angle)) * 230.0
-                pos = pos.clamp(Vector2(24, 24), Vector2(1896, 1896))
+                pos = pos.clamp(Player.BOUNDS.position, Player.BOUNDS.end)
                 var e := _acquire_enemy() as Node2D
                 e.setup(d, false, pos, hp_mult() * 0.7, speed_mult())
                 active.append(e)

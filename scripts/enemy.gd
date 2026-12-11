@@ -31,12 +31,12 @@ var _hop_time: float = 0.0
 
 func _ready() -> void:
         _sprite = AnimatedSprite2D.new()
-        _sprite.position = Vector2(0, -6)
+        _sprite.position = Vector2(0, -18)
         add_child(_sprite)
         _shadow = Sprite2D.new()
         _shadow.texture = SpriteDB.texture("vfx_shadow")
-        _shadow.position = Vector2(0, 8)
-        _shadow.scale = Vector2(1.2, 0.7)
+        _shadow.position = Vector2(0, 6)
+        _shadow.scale = Vector2(0.9, 0.55)
         add_child(_shadow)
         _ring = Sprite2D.new()
         _ring.texture = SpriteDB.texture("vfx_glow_ring")
@@ -56,13 +56,19 @@ func setup(d: EnemyData, is_elite: bool, pos: Vector2, hp_mult: float, speed_mul
         elite = is_elite
         hp = d.hp * hp_mult * (2.0 if is_elite else 1.0)
         position = pos
-        base_scale = Vector2(3, 3) * d.scale * (1.3 if is_elite else 1.0)
+        base_scale = Vector2(1.7, 1.7) * d.scale * (1.3 if is_elite else 1.0)
         _sprite.sprite_frames = SpriteDB.frames(d.sheet)
         _sprite.scale = base_scale
-        _sprite.position = Vector2(0, -6 * d.scale)
-        _shadow.scale = Vector2(1.2, 0.7) * d.scale * (1.3 if is_elite else 1.0)
+        match d.behavior:
+                "sine":
+                        _sprite.position = Vector2(0, -26 * d.scale)   # flying
+                "hop":
+                        _sprite.position = Vector2(0, -13 * d.scale)   # grounded blob
+                _:
+                        _sprite.position = Vector2(0, -18 * d.scale)
+        _shadow.scale = Vector2(0.9, 0.55) * d.scale * (1.3 if is_elite else 1.0)
         _ring.visible = is_elite
-        _ring.scale = Vector2(1.5, 1.5) * d.scale
+        _ring.scale = Vector2(1.2, 1.2) * d.scale
         _sprite.modulate = Color.WHITE
         _sprite.play("walk")
         slow_mult = 1.0
@@ -208,7 +214,7 @@ func _physics_process(delta: float) -> void:
 
 func _poison_tick() -> void:
         hp -= poison_dps * 0.5
-        FX.I.damage_number(position + Vector2(0, -12), int(maxf(1.0, poison_dps * 0.5)), false)
+        FX.I.damage_number(position + Vector2(0, -18 * data.scale), int(maxf(1.0, poison_dps * 0.5)), false)
         if hp <= 0.0:
                 die()
 
@@ -235,14 +241,18 @@ func take_hit(dmg: float, knockback: Vector2 = Vector2.ZERO, crit: bool = false)
         if not active:
                 return
         hp -= dmg
-        FX.I.damage_number(position + Vector2(0, -10), int(round(dmg)), crit)
-        FX.I.hit_burst(position + Vector2(0, -6), data.color)
+        FX.I.damage_number(position + Vector2(0, -18 * data.scale), int(round(dmg)), crit)
+        FX.I.hit_burst(position + Vector2(0, -12 * data.scale), data.color)
         EventBus.sfx_requested.emit("hit")
         EventBus.damage_dealt.emit(int(round(dmg)), crit)
         _sprite.modulate = Color(3.0, 3.0, 3.0)
         var tw := _sprite.create_tween()
         tw.tween_property(_sprite, "modulate", Color.WHITE, 0.15)
         FX.squash(_sprite, base_scale, 1.25, 0.8, 0.12)
+        # game feel: a tiny hit-stop + pop on critical hits
+        if crit:
+                EventBus.hit_stop_requested.emit(0.035)
+                EventBus.shake_requested.emit(1.5)
         if data.behavior != "ghost" and knockback.length() > 1.0:
                 knockback_vel += knockback
         if hp <= 0.0:

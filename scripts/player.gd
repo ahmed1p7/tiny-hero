@@ -18,8 +18,10 @@ var iframe: float = 0.0
 var facing: int = 1
 var ult_timer: float = 0.0
 var dead: bool = false
+## 0 = day, 1 = deep night; the world drives it, the hero light brightens.
+var night_light: float = 0.0
 
-static var BOUNDS := Rect2(40, 40, 1840, 1840)
+static var BOUNDS := Rect2(80, 80, MapGen.WORLD_SIZE - 160, MapGen.WORLD_SIZE - 160)
 
 var _sprite: AnimatedSprite2D
 var _shadow: Sprite2D
@@ -27,8 +29,9 @@ var _light: PointLight2D
 var _abilities: Node2D
 var _ultimate: Node2D
 var _attack_anim_time: float = 0.0
+var _hurt_anim_time: float = 0.0
 var _bob_time: float = 0.0
-var _base_scale := Vector2(3, 3)
+var _base_scale := Vector2(2, 2)
 
 func _ready() -> void:
         print("[T] player: ready")
@@ -37,12 +40,12 @@ func _ready() -> void:
         _sprite = AnimatedSprite2D.new()
         _sprite.sprite_frames = SpriteDB.frames(sheet)
         _sprite.scale = _base_scale
-        _sprite.position = Vector2(0, -6)
+        _sprite.position = Vector2(0, -22)
         add_child(_sprite)
         _sprite.play("idle")
         _shadow = Sprite2D.new()
         _shadow.texture = SpriteDB.texture("vfx_shadow")
-        _shadow.position = Vector2(0, 8)
+        _shadow.position = Vector2(0, 6)
         _shadow.scale = Vector2(1.4, 0.8)
         add_child(_shadow)
         var shape := CollisionShape2D.new()
@@ -102,13 +105,15 @@ func _physics_process(delta: float) -> void:
                 if absf(v.x) > 0.05:
                         facing = 1 if v.x > 0.0 else -1
                 _sprite.flip_h = facing < 0
-        if _attack_anim_time > 0.0:
+        if _hurt_anim_time > 0.0:
+                _hurt_anim_time -= delta
+        elif _attack_anim_time > 0.0:
                 _attack_anim_time -= delta
         else:
                 _sprite.play("walk" if moving else "idle")
         _bob_time += delta * (10.0 if moving else 4.0)
         _sprite.scale = _base_scale * Vector2(1.0 + sin(_bob_time) * 0.02, 1.0 - sin(_bob_time) * 0.03)
-        _light.energy = 0.75 + sin(_bob_time * 0.7) * 0.08
+        _light.energy = (0.75 + night_light * 1.1) + sin(_bob_time * 0.7) * 0.08
 
 func take_hit(dmg: float) -> void:
         if dead or iframe > 0.0 or not GameManager.run_active:
@@ -123,6 +128,8 @@ func take_hit(dmg: float) -> void:
         var tw := _sprite.create_tween()
         tw.tween_property(_sprite, "modulate", Color.WHITE, 0.25)
         FX.squash(_sprite, _base_scale, 1.3, 0.75, 0.15)
+        _sprite.play("hurt")
+        _hurt_anim_time = 0.25
         if hp <= 0.0:
                 _die()
 
