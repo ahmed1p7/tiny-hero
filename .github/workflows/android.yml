@@ -88,6 +88,19 @@ jobs:
             exit 1
           fi
 
+      - name: Gameplay unit tests
+        run: |
+          set -euo pipefail
+          godot --headless --path . res://tests/test_runner.tscn 2>&1 | tee tests.log
+          if grep -qE "SCRIPT ERROR|\[TEST\] FAIL" tests.log; then
+            echo "::error::Gameplay unit tests failed - see tests.log above"
+            exit 1
+          fi
+          if ! grep -q "\[TEST\] ALL PASS" tests.log; then
+            echo "::error::Gameplay tests did not complete (no ALL PASS marker)"
+            exit 1
+          fi
+
   # ---------------------------------------------------------------------
   # Build a signed APK and publish it as a GitHub Release.
   # ---------------------------------------------------------------------
