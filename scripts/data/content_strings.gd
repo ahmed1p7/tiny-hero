@@ -10,6 +10,7 @@ const STR := {
 	"settings": {"en": "SETTINGS", "ar": "الإعدادات"},
 	"quit": {"en": "QUIT", "ar": "خروج"},
 	"back": {"en": "BACK", "ar": "رجوع"},
+	"next": {"en": "NEXT", "ar": "التالي"},
 	"select_hero": {"en": "SELECT YOUR HERO", "ar": "اختر بطلك"},
 	"select_map": {"en": "SELECT BATTLEFIELD", "ar": "اختر ساحة المعركة"},
 	"locked": {"en": "LOCKED", "ar": "مقفل"},

@@ -21,6 +21,7 @@ var _hero: AnimatedSprite2D = null
 var _decor_nodes: Array = []
 var _decor_base_y: Array = []
 var _compact: bool = false
+var _compact_pending: bool = false
 
 # The title block (language button, coins, title, tagline) ends here. The
 # bottom panel is placed below it and never overlaps it.
@@ -184,6 +185,10 @@ func _relayout() -> void:
 		# spill past the bottom edge of the screen
 		var panel_top := _layout_panel(vp, top_pad, bot_pad)
 		print("[T] menu: relayout vp=", vp, " panel_top=", panel_top)
+		if _compact_pending:
+			_compact_pending = false
+			_rebuild_panel()
+			return
 		# hero sprite and decorations live in the free space above the panel
 		var free_top := TOP_BLOCK + top_pad
 		var free_bottom := maxf(free_top + 90.0, panel_top - 8.0)
@@ -214,13 +219,14 @@ func _layout_panel(vp: Vector2, top_pad: float, bot_pad: float) -> float:
 		if need > bottom - limit:
 				if not _compact:
 						_compact = true
-						_fill_panel()
-						call_deferred("_relayout")
+						_compact_pending = true
 						return bottom
 				need = bottom - limit
-		var top := bottom - need
+		var top := maxf(limit, bottom - need)
 		_container.position = Vector2(SIDE_MARGIN, top)
 		_container.size = Vector2(vp.x - SIDE_MARGIN * 2.0, need)
+		if top + need > vp.y - BOTTOM_MARGIN:
+			push_warning("[T] menu: the panel does not fit: top=", top, " need=", need, " vp=", vp)
 		return top
 
 func _on_update_available(latest: String, _url: String) -> void:
@@ -250,7 +256,11 @@ func _fill_panel() -> void:
 		print("[T] menu: fill_panel=", _panel)
 		if _container == null:
 				return
+		# Detach the old buttons right away: a child that is only queued for
+		# deletion still counts towards the minimum size of the container, and
+		# that pushed the bottom row of buttons past the edge of the screen.
 		for c in _container.get_children():
+				_container.remove_child(c)
 				c.queue_free()
 		match _panel:
 				"main":
@@ -265,9 +275,16 @@ func _fill_panel() -> void:
 						row.alignment = BoxContainer.ALIGNMENT_CENTER
 						row.add_theme_constant_override("separation", 8)
 						_container.add_child(row)
-						for id in ["knight", "mage", "hunter"]:
+						for id in _card_order(["knight", "mage", "hunter"]):
 								row.add_child(_char_card(DB.characters[id]))
-						_add_menu_button(DB.l("back"), func(): _set_panel("main"))
+						# Bottom row: BACK on the left, NEXT on the right. This NEXT button
+						# was missing, so the map screen (and its START button) could
+						# never be opened and the player was stuck on this screen.
+						var bottom := HBoxContainer.new()
+						bottom.add_theme_constant_override("separation", 8)
+						_container.add_child(bottom)
+						_add_menu_button(DB.l("back"), func(): _set_panel("main"), true, bottom)
+						_add_menu_button(DB.l("next"), func(): _set_panel("map"), false, bottom, true)
 				"map":
 						var hint2 := UITheme.title_label(DB.l("select_map"), 16, UITheme.TEXT)
 						_container.add_child(hint2)
@@ -275,30 +292,56 @@ func _fill_panel() -> void:
 						row2.alignment = BoxContainer.ALIGNMENT_CENTER
 						row2.add_theme_constant_override("separation", 8)
 						_container.add_child(row2)
-						for id in ["forest", "desert", "ice"]:
+						for id in _card_order(["forest", "desert", "ice"]):
 								row2.add_child(_map_card(DB.maps[id]))
 						var bottom := HBoxContainer.new()
 						bottom.add_theme_constant_override("separation", 8)
 						_container.add_child(bottom)
 						_add_menu_button(DB.l("back"), func(): _set_panel("char"), true, bottom)
-						_add_menu_button(DB.l("start"), _on_start, false, bottom)
+						_add_menu_button(DB.l("start"), _on_start, false, bottom, true)
 
-func _add_menu_button(text: String, cb: Callable, small: bool = false, parent: Node = null) -> void:
+## The cards are laid out from left to right, so in Arabic the first hero has
+## to be added last to end up on the right, where the eye starts reading.
+func _card_order(ids: Array) -> Array:
+		if DB.is_ar():
+			var out := ids.duplicate()
+			out.reverse()
+			return out
+		return ids
+
+func _add_menu_button(text: String, cb: Callable, small: bool = false, parent: Node = null, primary: bool = false) -> void:
 		var b := Button.new()
 		UITheme.button(b, text)
-		b.custom_minimum_size = Vector2(200 if not small else 130, 38 if not small else 34)
+		var row_h := 38 if not small else 34
+		if primary:
+			row_h = 44
+		b.custom_minimum_size = Vector2(200 if not small else 130, row_h)
+		if primary:
+			# The button that starts the game has to be the one the eye lands on.
+			b.add_theme_stylebox_override("normal", UITheme.panel_style(UITheme.GOLD, UITheme.PANEL, 2))
+			b.add_theme_stylebox_override("hover", UITheme.panel_style(UITheme.GOLD, UITheme.PANEL_LIGHT, 2))
+			b.add_theme_stylebox_override("pressed", UITheme.panel_style(UITheme.GOLD, UITheme.PANEL.darkened(0.15), 2))
+			b.add_theme_color_override("font_color", UITheme.GOLD)
 		if parent == null:
 				_container.add_child(b)
 		else:
 				# Buttons that share a row split the available width, so they never
 				# stick out of the screen on a narrow phone.
 				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				b.custom_minimum_size = Vector2(96, 38 if not small else 34)
+				b.custom_minimum_size = Vector2(96, row_h)
 				parent.add_child(b)
 		b.pressed.connect(cb)
 
 func _set_panel(p: String) -> void:
 		_panel = p
+		_compact = false
+		_rebuild_panel()
+
+## Refills the bottom panel and lays it out again. One frame is awaited so
+## that the new buttons have their real minimum size before the panel is
+## measured - otherwise the panel is sized from an empty container and the
+## buttons end up below the edge of the screen.
+func _rebuild_panel() -> void:
 		_fill_panel()
 		await get_tree().process_frame
 		_relayout()
@@ -328,7 +371,7 @@ func _char_card(cd: CharacterData) -> Control:
 		var border: Color = UITheme.GOLD if selected else UITheme.BORDER
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UITheme.panel_style(border, UITheme.PANEL, 2))
-		card.custom_minimum_size = Vector2(94, 150)
+		card.custom_minimum_size = Vector2(80, 112) if _compact else Vector2(94, 150)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 3)
 		card.add_child(col)
@@ -347,7 +390,7 @@ func _char_card(cd: CharacterData) -> Control:
 						if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 								_char_id = cd.id
 								EventBus.sfx_requested.emit("ui")
-								_set_panel(_panel))
+								_rebuild_panel.call_deferred())
 		else:
 				var lock := Label.new()
 				lock.text = "%s\n%d %s" % [DB.l("locked"), cd.price, DB.l("coins")]
@@ -362,7 +405,7 @@ func _char_card(cd: CharacterData) -> Control:
 								SaveManager.unlock_character(cd.id)
 								_char_id = cd.id
 								EventBus.sfx_requested.emit("chest")
-								_set_panel(_panel)
+								_rebuild_panel.call_deferred()
 						else:
 								EventBus.notify_player.emit(DB.l("not_enough")))
 				col.add_child(buy)
@@ -374,14 +417,14 @@ func _map_card(md: MapData) -> Control:
 		var border: Color = UITheme.GOLD if selected else UITheme.BORDER
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", UITheme.panel_style(border, UITheme.PANEL, 2))
-		card.custom_minimum_size = Vector2(94, 150)
+		card.custom_minimum_size = Vector2(80, 112) if _compact else Vector2(94, 150)
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 3)
 		card.add_child(col)
 		var thumb := TextureRect.new()
 		thumb.texture = SpriteDB.texture(md.thumb)
 		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		thumb.custom_minimum_size = Vector2(60, 44) if _compact else Vector2(86, 64)
+		thumb.custom_minimum_size = Vector2(54, 40) if _compact else Vector2(78, 58)
 		col.add_child(thumb)
 		var name_l := Label.new()
 		name_l.text = md.name_for(SaveManager.get_setting("language", "ar"))
@@ -393,7 +436,7 @@ func _map_card(md: MapData) -> Control:
 						if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 								_map_id = md.id
 								EventBus.sfx_requested.emit("ui")
-								_set_panel(_panel))
+								_rebuild_panel.call_deferred())
 		else:
 				var lock := Label.new()
 				lock.text = "%s\n%d %s" % [DB.l("locked"), md.price, DB.l("coins")]
@@ -408,7 +451,7 @@ func _map_card(md: MapData) -> Control:
 								SaveManager.unlock_map(md.id)
 								_map_id = md.id
 								EventBus.sfx_requested.emit("chest")
-								_set_panel(_panel)
+								_rebuild_panel.call_deferred()
 						else:
 								EventBus.notify_player.emit(DB.l("not_enough")))
 				col.add_child(buy)
