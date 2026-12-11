@@ -2,8 +2,8 @@ class_name CameraRig
 extends Camera2D
 ## Smooth follow camera with decaying shake.
 
-## The baked ground texture covers this area - the camera never shows past it.
-const WORLD_RECT := Rect2(0, 0, 1920, 1920)
+## Set by the world on build (defaults match the procedural map size).
+static var WORLD_RECT := Rect2(0, 0, MapGen.WORLD_SIZE, MapGen.WORLD_SIZE)
 
 var _shake: float = 0.0
 
@@ -13,7 +13,7 @@ func _ready() -> void:
 	make_current()
 	EventBus.shake_requested.connect(func(s: float): _shake = maxf(_shake, s))
 
-## Keeps the view inside the baked ground. The visible area depends on the
+## Keeps the view inside the map. The visible area depends on the
 ## screen size, so on tall phones the camera has more to clamp.
 func _clamp_to_world() -> void:
 	var half: Vector2 = get_viewport_rect().size * 0.5 / zoom
