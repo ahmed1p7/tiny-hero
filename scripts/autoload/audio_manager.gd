@@ -71,6 +71,14 @@ func stop_music() -> void:
         _music_player.stop()
         _current_track = ""
 
+## Stops every pooled SFX player - used when leaving scenes quickly or on
+## app exit so no stream playback is still "in use" during teardown.
+## Clearing the stream reference releases the internal AudioStreamPlayback.
+func stop_all_sfx() -> void:
+        for p in _sfx_players:
+                p.stop()
+                p.stream = null
+
 func apply_volumes() -> void:
         var mv: float = SaveManager.get_setting("music", 0.7)
         if _music_player != null:

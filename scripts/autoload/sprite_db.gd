@@ -1,7 +1,9 @@
 extends Node
 ## SpriteDB - loads sprite sheets and builds SpriteFrames at runtime.
-## Sheets: 16px entities = 4 cols x 3 rows (row0 idle x2, row1 walk x4, row2 attack x2)
-##         32px bosses  = 2 cols x 2 rows (row0 idle x2, row1 attack x2)
+## Layout comes from DB.sheet_layout: {cell, cols, rows, anims}
+##   anims: {name -> [frame_count, row, first_col]}
+##   e.g. entities: idle x4 (row 0), walk x6 (row 1), attack x2 + hurt x2 (row 2)
+##        bosses:   idle x2 (row 0), attack x2 (row 1)
 ## Autoload name: SpriteDB
 
 var _frames: Dictionary = {}
@@ -20,22 +22,24 @@ func _build_entity(id: String) -> void:
 	var sheet: Texture2D = load(path)
 	var cell: int = layout["cell"]
 	var cols: int = layout["cols"]
-	var rows: int = layout["rows"]
-	var anims := {"idle": 2, "walk": 4, "attack": 2}
-	if rows == 2:
-		anims = {"idle": 2, "attack": 2}
+	var anims: Dictionary = layout.get("anims", {
+		"idle": [2, 0, 0], "walk": [4, 1, 0], "attack": [2, 2, 0],
+	})
 	var sf := SpriteFrames.new()
 	for anim in anims.keys():
+		var count: int = anims[anim][0]
+		var row: int = anims[anim][1]
+		var col0: int = anims[anim][2]
 		sf.add_animation(anim)
-		sf.set_animation_speed(anim, 6.0 if anim == "walk" else 4.0)
+		sf.set_animation_speed(anim, 8.0 if anim == "walk" else 4.0)
 		sf.set_animation_loop(anim, true)
-		var row: int = 0 if anim == "idle" else (1 if anim == "walk" or rows == 2 else 2)
-		for i in range(anims[anim]):
-			if i >= cols:
-				continue
+		for i in range(count):
+			var col := col0 + i
+			if col >= cols:
+				break
 			var at := AtlasTexture.new()
 			at.atlas = sheet
-			at.region = Rect2(i * cell, row * cell, cell, cell)
+			at.region = Rect2(col * cell, row * cell, cell, cell)
 			sf.add_frame(anim, at)
 	_frames[id] = sf
 

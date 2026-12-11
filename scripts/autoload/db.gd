@@ -30,10 +30,16 @@ func _ready() -> void:
         shop_items = ContentShop.new().build()
         _strings = ContentStrings.new()
 
+        # 32px entities: 8 cols x 4 rows (idle x4, walk x6, attack x2 + hurt x2)
         for id in ["knight", "mage", "hunter", "slime", "bat", "skeleton", "orc", "ghost", "warlock"]:
-                sheet_layout[id] = {"cell": 16, "cols": 4, "rows": 3}
-        for id in ["spider_queen", "sand_golem", "frost_giant", "ancient_dragon"]:
-                sheet_layout[id] = {"cell": 32, "cols": 2, "rows": 2}
+                sheet_layout[id] = {
+                        "cell": 32, "cols": 8, "rows": 4,
+                        "anims": {"idle": [4, 0, 0], "walk": [6, 1, 0], "attack": [2, 2, 0], "hurt": [2, 2, 2]},
+                }
+        # bosses: 2x2 sheets - spider/golem/giant at 96px, dragon at 128px
+        for id in ["spider_queen", "sand_golem", "frost_giant"]:
+                sheet_layout[id] = {"cell": 96, "cols": 2, "rows": 2, "anims": {"idle": [2, 0, 0], "attack": [2, 1, 0]}}
+        sheet_layout["ancient_dragon"] = {"cell": 128, "cols": 2, "rows": 2, "anims": {"idle": [2, 0, 0], "attack": [2, 1, 0]}}
 
 func l(key: String) -> String:
         var lang := "ar"

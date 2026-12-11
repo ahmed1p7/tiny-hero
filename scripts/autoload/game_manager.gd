@@ -17,6 +17,8 @@ var levels_pending: int = 0
 var new_record: bool = false
 var move_vector: Vector2 = Vector2.ZERO
 var stats: Dictionary = {}
+## Procedural map seed - a fresh world layout for every round.
+var run_seed: int = 0
 
 func _ready() -> void:
         pass
@@ -33,7 +35,11 @@ func start_run(char_id: String, map_id: String) -> void:
         xp_next = _xp_needed(1)
         abilities = {}
         levels_pending = 0
-        rerolls_left = int(_base_stat("rerolls"))
+        run_seed = hash("%d_%s_%d" % [Time.get_unix_time_from_system(), map_id, randi()])
+        # Rerolls come from the *computed* stats (default 2 + shop upgrades),
+        # not from the raw shop bonus alone - that used to read 0 at round start.
+        recalc_stats()
+        rerolls_left = int(stats.get("rerolls", 2.0))
         grant_ability(character.start_ability)
         EventBus.run_started.emit()
         EventBus.xp_changed.emit(level, xp, xp_next)
@@ -95,7 +101,12 @@ func grant_ability(id: String) -> void:
         abilities[id] = new_level
         recalc_stats()
         EventBus.ability_granted.emit(id, new_level)
-        _check_evolution(a)
+        # Evolution must be checked for EVERY owned ability, not just the one
+        # just granted: if the passive requirement arrives after the active
+        # skill is already at max level, the pair still has to evolve.
+        for aid in abilities.keys():
+                if DB.abilities.has(aid):
+                        _check_evolution(DB.abilities[aid])
 
 func _check_evolution(a: AbilityData) -> void:
         if a.kind != "active" or a.evolve_to == "":
