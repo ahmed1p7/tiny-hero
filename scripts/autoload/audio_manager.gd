@@ -30,6 +30,13 @@ func _ready() -> void:
 	EventBus.sfx_requested.connect(play)
 	EventBus.music_requested.connect(play_music)
 
+func _exit_tree() -> void:
+	# Stop every stream before the process quits: a player that is still playing
+	# keeps its AudioStreamPlayback alive (Ogg playback objects + the .ogg resource
+	# itself), which Godot then reports as "ObjectDB instances leaked at exit" and
+	# "N resources still in use at exit".
+	_release_streams()
+
 func play(key: String) -> void:
 	if not SaveManager.get_setting("sfx", true):
 		return
@@ -75,3 +82,12 @@ func stop_music() -> void:
 func stop_all_sfx() -> void:
 	for p in _sfx_pool:
 		p.stop()
+
+func _release_streams() -> void:
+	stop_music()
+	stop_all_sfx()
+	# Dropping the stream refs lets the audio server free the playback objects
+	# and release the .ogg resources before shutdown.
+	_music.stream = null
+	for p in _sfx_pool:
+		p.stream = null
