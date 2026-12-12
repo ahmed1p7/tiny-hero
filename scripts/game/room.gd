@@ -42,39 +42,48 @@ func build(p_room: Dictionary, p_world: Dictionary, p_world_idx: int, p_difficul
 func _baked_room_visual() -> void:
 	var atlas := SpriteDB.texture("tileset_%s" % str(world["tileset"]))
 	var px := Image.create(HALF * 2, HALF * 2, false, Image.FORMAT_RGBA8)
-	var at_img := atlas.get_image()
+	var at_img := atlas.get_image() if atlas != null else null
+	if at_img == null:
+		push_warning("room: missing tileset texture, using flat fallback")
+		at_img = Image.create(TILE, TILE * 8, false, Image.FORMAT_RGBA8)
+		at_img.fill(Color(0.2, 0.18, 0.26))
 	# walls first (backdrop behind everything is wall color)
 	px.fill(Color(0.08, 0.07, 0.11))
-	# floor 11x11 with random variants
+	# floor 11x11 with random variants; accent tiles (row 7) along the inner edge
 	for ty in range(11):
 		for tx in range(11):
 			var v := rng.randi_range(0, 7)
+			if tx == 0 or tx == 10 or ty == 0 or ty == 10:
+				v = 7                       # darker border tiles frame the room
 			var src := Rect2i(v * TILE, 0, TILE, TILE)
 			var dst := Vector2i((tx - 5) * TILE + HALF, (ty - 5) * TILE + HALF)
-			var tile_img := at_img.get_region(src)
-			px.blit_rect(tile_img, Rect2i(Vector2i.ZERO, tile_img.get_size()), dst)
-	# wall ring: front faces (row 2 of atlas) on N/E/S/W
+			px.blit_rect(at_img.get_region(src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)), dst)
+	# corner accents from the atlas accent row (floor variant row is 0-1 only)
+	for c in [[Vector2i(0, 0), 0], [Vector2i(10, 0), 1], [Vector2i(0, 10), 2], [Vector2i(10, 10), 3]]:
+		px.blit_rect(at_img.get_region(Rect2i(c[1] * TILE, TILE * 7, TILE, TILE)),
+			Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+			Vector2i((c[0].x - 5) * TILE + HALF, (c[0].y - 5) * TILE + HALF))
+	# wall ring: top caps on the outer band, front faces on the inner band,
+	# so every side reads as a solid 1-tile wall exactly like the N side did.
 	for i in range(13):
-		for side in range(4):
-			var wall_src := Rect2i(rng.randi_range(0, 3) * TILE, TILE * 2, TILE, TILE)
-			var wall_top_src := Rect2i(rng.randi_range(0, 3) * TILE, TILE * 3, TILE, TILE)
-			match side:
-				0:  # N row at y = HALF - 208 (top)
-					px.blit_rect(at_img.get_region(wall_top_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
-						Vector2i((i - 6) * TILE + HALF, HALF - HALF - TILE))
-					px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
-						Vector2i((i - 6) * TILE + HALF, HALF - HALF))
-				1:  # S
-					px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
-						Vector2i((i - 6) * TILE + HALF, HALF + INNER - TILE))
-				2:  # W column
-					if i > 0 and i < 12:
-						px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
-							Vector2i(HALF - HALF, (i - 6) * TILE + HALF))
-				3:  # E column
-					if i > 0 and i < 12:
-						px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
-							Vector2i(HALF + INNER, (i - 6) * TILE + HALF))
+		var wall_src := Rect2i(rng.randi_range(0, 3) * TILE, TILE * 2, TILE, TILE)
+		var wall_top_src := Rect2i(rng.randi_range(0, 3) * TILE, TILE * 3, TILE, TILE)
+		# N (top cap above the image top is clipped away harmlessly)
+		px.blit_rect(at_img.get_region(wall_top_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+			Vector2i((i - 6) * TILE + HALF, -TILE))
+		px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+			Vector2i((i - 6) * TILE + HALF, 0))
+		# S
+		px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+			Vector2i((i - 6) * TILE + HALF, HALF + INNER))
+		px.blit_rect(at_img.get_region(wall_top_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+			Vector2i((i - 6) * TILE + HALF, HALF + INNER + TILE))
+		# W / E columns (skip corners, already covered by the N/S rows)
+		if i > 0 and i < 12:
+			px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+				Vector2i(0, (i - 6) * TILE + HALF))
+			px.blit_rect(at_img.get_region(wall_src), Rect2i(Vector2i.ZERO, Vector2i(TILE, TILE)),
+				Vector2i(HALF + INNER, (i - 6) * TILE + HALF))
 	var spr := Sprite2D.new()
 	var tex := ImageTexture.create_from_image(px)
 	spr.texture = tex
@@ -141,31 +150,10 @@ func _glow_tex() -> Texture2D:
 
 # ---------------------------------------------------------------- doors & walls
 func _build_doors() -> void:
-	# wall collision (4 ring rectangles with door gaps)
+	# wall collision: 4 solid sides, each split into two segments leaving a
+	# 64px center gap where the door passage is.
 	var wall_body := StaticBody2D.new()
 	wall_body.collision_layer = 2
-	for side in range(4):
-		var shape := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		var gap := 64.0
-		match side:
-			0:
-				rect.size = Vector2(HALF * 2, TILE)
-				shape.position = Vector2(0, -HALF + TILE / 2)
-				shape.shape = rect
-				wall_body.add_child(shape)
-				# split into 2 shapes with center gap
-				shape.shape.size = Vector2((HALF * 2 - gap) / 2.0, TILE)
-				shape.position = Vector2(-(gap / 2 + (HALF * 2 - gap) / 4.0), -HALF + TILE / 2)
-				var s2 := CollisionShape2D.new()
-				var r2 := RectangleShape2D.new()
-				r2.size = Vector2((HALF * 2 - gap) / 2.0, TILE)
-				s2.shape = r2
-				s2.position = Vector2(gap / 2 + (HALF * 2 - gap) / 4.0, -HALF + TILE / 2)
-				wall_body.add_child(s2)
-			_:
-				pass
-	# simpler robust approach: 4 solid walls + door gap bodies per side
 	var sides := {"N": Vector2(0, -HALF + TILE / 2), "S": Vector2(0, HALF - TILE / 2),
 		"W": Vector2(-HALF + TILE / 2, 0), "E": Vector2(HALF - TILE / 2, 0)}
 	for d in sides.keys():
@@ -180,15 +168,28 @@ func _build_doors() -> void:
 			cs.position = sides[d] + (Vector2(off, 0) if vertical else Vector2(0, off))
 			wall_body.add_child(cs)
 	add_child(wall_body)
-	# door visuals + zones per connection
+	# door visuals + zones per connection (open passage art, frame on both sides)
+	var atlas := SpriteDB.texture("tileset_%s" % str(world["tileset"]))
 	for d in room_data["doors"].keys():
 		var positions := {"N": Vector2(0, -HALF + TILE), "S": Vector2(0, HALF - TILE),
 			"E": Vector2(HALF - TILE, 0), "W": Vector2(-HALF + TILE, 0)}
-		var door := Sprite2D.new()
-		door.texture = _atlas_tile(SpriteDB.texture("tileset_%s" % str(world["tileset"])), 0, 4)
+		var door := Node2D.new()
 		door.position = positions[d]
 		door.z_index = 3
+		var open_spr := Sprite2D.new()
+		open_spr.texture = _atlas_tile(atlas, 1, 4)     # dark open passage
+		door.add_child(open_spr)
+		for fsgn in [-1.0, 1.0]:
+			var fr := Sprite2D.new()
+			fr.texture = _atlas_tile(atlas, 2, 4)       # door frame post
+			fr.position = Vector2(fsgn * 30, 0) if (d == "N" or d == "S") else Vector2(0, fsgn * 30)
+			door.add_child(fr)
+		var closed := Sprite2D.new()
+		closed.texture = _atlas_tile(atlas, 0, 4)       # closed slab (shown while locked)
+		closed.visible = false
+		door.add_child(closed)
 		add_child(door)
+		_door_visuals[d] = closed
 		var zone := Area2D.new()
 		zone.position = positions[d]
 		var cs := CollisionShape2D.new()
@@ -213,11 +214,19 @@ func _build_doors() -> void:
 		add_child(bar)
 		_door_bodies[d] = bar
 
+var _door_cooldown := {}                  # dir -> frame id (re-trigger guard)
+
 func _on_door_zone(d: String, body: Node) -> void:
-	if locked or not body.is_in_group("player"):
+	if not body.is_in_group("player"):
 		return
-	if body is CharacterBody2D and body.get("downed"):
+	if body is CharacterBody2D and (body.get("downed") or body.get("dead")):
 		return
+	# NOTE: do NOT bail out when the room is locked -- game.gd._use_door() is the
+	# one that shows the "kill all enemies" toast / plays the locked sfx.
+	# Silently returning here was the reason walking into a door "did nothing".
+	if _door_cooldown.get(d, -1) == Engine.get_physics_frames():
+		return
+	_door_cooldown[d] = Engine.get_physics_frames()
 	door_used.emit(d)
 
 # ---------------------------------------------------------------- props
