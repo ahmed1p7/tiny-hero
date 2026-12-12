@@ -23,6 +23,7 @@ var spawn_points: Array = []
 var rng := RandomNumberGenerator.new()
 var _door_bodies := {}                  # dir -> StaticBody2D (locked bars)
 var _door_zones := {}                   # dir -> Area2D
+var _door_visuals := {}                 # dir -> Sprite2D (closed slab, shown while locked)
 var _interactables: Array = []
 var _chest_open := false
 
@@ -227,7 +228,11 @@ func _on_door_zone(d: String, body: Node) -> void:
 	if _door_cooldown.get(d, -1) == Engine.get_physics_frames():
 		return
 	_door_cooldown[d] = Engine.get_physics_frames()
-	door_used.emit(d)
+	# Deferred: body_entered runs inside the physics flush, and the
+	# room rebuild in game.gd._use_door() cannot touch Area2D nodes while
+	# queries are still being flushed ("Can't change this state while flushing
+	# queries" error spam on every door touch).
+	door_used.emit.call_deferred(d)
 
 # ---------------------------------------------------------------- props
 func _build_props() -> void:
@@ -245,8 +250,6 @@ func _build_props() -> void:
 
 func _spawn_chest() -> void:
 	var chest := Node2D.new()
-	var spr := Sprite2D.new()
-	spr.texture = SpriteDB.ui_tex(6, 2, 16, 16)   # lock icon placeholder -> replaced by chest art below
 	var body := Sprite2D.new()
 	# draw chest from fx crate? use decor barrel tinted gold
 	body.texture = _atlas_tile(SpriteDB.texture("tileset_%s" % str(world["tileset"])), 1, 5)
@@ -359,6 +362,18 @@ func populate(is_boss: bool) -> void:
 			locked = true
 			_spawn_boss()
 	EventBus.minimap_dirty.emit()
+	_apply_door_locks()
+
+## Bars and closed slabs appear on every door while the room is locked and
+## vanish once it opens, so the exit state is readable at a glance.
+func _apply_door_locks() -> void:
+	for d in _door_bodies.keys():
+		var bar: Node2D = _door_bodies[d]
+		if is_instance_valid(bar):
+			bar.visible = locked
+		var slab: Node2D = _door_visuals.get(d)
+		if slab != null and is_instance_valid(slab):
+			slab.visible = locked
 
 func _spawn_wave() -> void:
 	var pool: Array = DB.enemies.filter(func(e): return int(e["world"]) == world_idx)
@@ -398,6 +413,7 @@ func on_enemy_died(_e: Node2D, _net_id: int = 0) -> void:
 		# second wave in later floors
 		if str(room_data["kind"]) == "combat" and difficulty > 1.6 and enemies_spawned < max_enemies:
 			locked = true
+			_apply_door_locks()
 			get_tree().create_timer(0.8).timeout.connect(func(): _spawn_wave())
 
 func on_boss_died() -> void:
@@ -410,8 +426,10 @@ func _unlock() -> void:
 	room_data["cleared"] = true
 	EventBus.sfx_requested.emit("door_open")
 	EventBus.toast_requested.emit(DB.l("room_clear"))
+	_apply_door_locks()
 	for d in _door_bodies.values():
-		d.visible = false
+		if is_instance_valid(d):
+			d.visible = false
 	cleared.emit()
 
 func alive_enemies() -> int:

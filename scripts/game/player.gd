@@ -42,6 +42,15 @@ func _ready() -> void:
 	armor_block = ContentCharacters.armor(cd, SaveManager.char_level(cd["id"]))
 	energy_max = 100.0 + 10.0 * (SaveManager.char_level(cd["id"]) - 1)
 	energy = energy_max
+	# Collision shape: the room's door / chest / shop / fountain zones are Area2D
+	# that only detect bodies with shapes. Without this circle, walking into a door
+	# never fires body_entered and no door ever opens.
+	var col := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 11.0
+	col.shape = circle
+	col.position = Vector2(0, -6)
+	add_child(col)
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = SpriteDB.frames(cd["sheet"])
 	_sprite.animation = "idle"
