@@ -18,8 +18,13 @@ func _ready() -> void:
         _test_update_checker()
         await _test_ui_landscape_and_buttons()
         await get_tree().process_frame
+        # Stop music + sfx early and give the audio server a moment to release
+        # its playback objects: quitting with audio still playing leaks Ogg
+        # resources (Godot engine issue #76745) and floods the CI log.
+        get_tree().paused = true
+        AudioManager.stop_music()
         AudioManager.stop_all_sfx()
-        await get_tree().process_frame
+        await get_tree().create_timer(0.4).timeout
         if _failures == 0:
                 print("[TEST] ALL PASS (12/12)")
                 get_tree().quit(0)
