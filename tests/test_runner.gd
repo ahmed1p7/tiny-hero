@@ -18,8 +18,12 @@ func _ready() -> void:
         _test_update_checker()
         await _test_ui_landscape_and_buttons()
         await get_tree().process_frame
-        AudioManager.stop_all_sfx()
-        await get_tree().process_frame
+        # clean shutdown: stop the music, then give the headless audio thread
+        # ~2.5 s to consume the last SFX and release its playback (interrupting
+        # a playing WAV leaks its AudioStreamPlayback in Godot 4.3)
+        AudioManager.stop_all()
+        for _i in range(150):
+                await get_tree().process_frame
         if _failures == 0:
                 print("[TEST] ALL PASS (12/12)")
                 get_tree().quit(0)
