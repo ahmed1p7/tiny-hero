@@ -22,6 +22,7 @@ var enemies_alive := 0
 var spawn_points: Array = []
 var rng := RandomNumberGenerator.new()
 var _door_bodies := {}                  # dir -> StaticBody2D (locked bars)
+var _door_visuals := {}                 # dir -> Sprite2D (closed slab shown while locked)
 var _door_zones := {}                   # dir -> Area2D
 var _interactables: Array = []
 var _chest_open := false
@@ -194,7 +195,7 @@ func _build_doors() -> void:
 		zone.position = positions[d]
 		var cs := CollisionShape2D.new()
 		var r := RectangleShape2D.new()
-		r.size = Vector2(56, 46) if (d == "N" or d == "S") else Vector2(46, 56)
+		r.size = Vector2(72, 52) if (d == "N" or d == "S") else Vector2(52, 72)
 		cs.shape = r
 		zone.add_child(cs)
 		zone.body_entered.connect(func(body): _on_door_zone(d, body))
@@ -245,8 +246,6 @@ func _build_props() -> void:
 
 func _spawn_chest() -> void:
 	var chest := Node2D.new()
-	var spr := Sprite2D.new()
-	spr.texture = SpriteDB.ui_tex(6, 2, 16, 16)   # lock icon placeholder -> replaced by chest art below
 	var body := Sprite2D.new()
 	# draw chest from fx crate? use decor barrel tinted gold
 	body.texture = _atlas_tile(SpriteDB.texture("tileset_%s" % str(world["tileset"])), 1, 5)
@@ -358,6 +357,7 @@ func populate(is_boss: bool) -> void:
 		"boss":
 			locked = true
 			_spawn_boss()
+	_refresh_door_visuals()
 	EventBus.minimap_dirty.emit()
 
 func _spawn_wave() -> void:
@@ -403,7 +403,6 @@ func on_enemy_died(_e: Node2D, _net_id: int = 0) -> void:
 func on_boss_died() -> void:
 	room_data["cleared"] = true
 	_unlock()
-	cleared.emit()
 
 func _unlock() -> void:
 	locked = false
@@ -412,7 +411,13 @@ func _unlock() -> void:
 	EventBus.toast_requested.emit(DB.l("room_clear"))
 	for d in _door_bodies.values():
 		d.visible = false
+	_refresh_door_visuals()
 	cleared.emit()
+
+## Show the closed slab while the room is locked, open passage once cleared.
+func _refresh_door_visuals() -> void:
+	for d in _door_visuals.keys():
+		_door_visuals[d].visible = locked
 
 func alive_enemies() -> int:
 	return enemies_alive
