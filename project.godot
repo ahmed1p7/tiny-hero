@@ -1,51 +1,84 @@
+; Engine configuration file.
 config_version=5
 
 [application]
 
-config/name="Tiny Hero"
-config/description="A tiny hero. A huge horde. Ten minutes to glory."
-run/main_scene="res://scenes/main_menu.tscn"
+config/name="Chaos Stone"
+run/main_scene="res://scenes/boot.tscn"
 config/features=PackedStringArray("4.3")
+boot_splash/bg_color=Color(0.05, 0.06, 0.09, 1)
+boot_splash/show_image=false
 config/icon="res://icon.svg"
+
+[audio]
+
+buses/default_bus_layout=""
 
 [autoload]
 
-EventBus="*res://scripts/autoload/event_bus.gd"
-DB="*res://scripts/autoload/db.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
+DB="*res://scripts/autoload/db.gd"
 SpriteDB="*res://scripts/autoload/sprite_db.gd"
+EventBus="*res://scripts/autoload/event_bus.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+FX="*res://scripts/autoload/fx.gd"
+Net="*res://scripts/autoload/net.gd"
 GameManager="*res://scripts/autoload/game_manager.gd"
 UpdateChecker="*res://scripts/autoload/update_checker.gd"
 CrashGuard="*res://scripts/autoload/crash_guard.gd"
-
-[debug]
-
-file_logging/enable_file_logging=true
-file_logging/log_path="user://logs/godot.log"
-file_logging/max_log_files=3
 
 [display]
 
 window/size/viewport_width=360
 window/size/viewport_height=640
-window/size/resizable=false
+window/size/window_width_override=540
+window/size/window_height_override=960
 window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
+window/stretch/aspect="keep"
 window/handheld/orientation=1
-window/energy_saving/keep_screen_on=true
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+quality/lost_footsteps=true
+
+[input]
+
+move_up={
+"deadzone": 0.2,
+"events": []
+}
+move_down={
+"deadzone": 0.2,
+"events": []
+}
+move_left={
+"deadzone": 0.2,
+"events": []
+}
+move_right={
+"deadzone": 0.2,
+"events": []
+}
+fire={
+"deadzone": 0.2,
+"events": []
+}
+roll={
+"deadzone": 0.2,
+"events": []
+}
+skill={
+"deadzone": 0.2,
+"events": []
+}
+interact={
+"deadzone": 0.2,
+"events": []
+}
 
 [input_devices]
 
 pointing/emulate_touch_from_mouse=true
-
-[rendering]
-
-; The game is 2D only, so it runs on the Compatibility renderer (OpenGL ES 3.0
-; on Android). The mobile renderer uses Vulkan, and some Android drivers crash
-; when the render target is resized at startup - which is exactly what the
-; "expand" stretch mode does when the system bars hide.
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=0
-textures/vram_compression/import_etc2_astc=true

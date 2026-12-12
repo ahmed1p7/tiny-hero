@@ -1,36 +1,20 @@
 extends Node
-## EventBus - global signal hub. All cross-scene communication goes through here.
-## Autoload name: EventBus
+## EventBus autoload - global signals.
 
-signal sfx_requested(sfx_name: String)
-signal music_requested(track_name: String)
-signal music_stopped
-
-signal hp_changed(current: float, maximum: float)
-signal xp_changed(level: int, current: int, needed: int)
-signal coins_changed(coins: int)
-signal kills_changed(kills: int)
-signal time_changed(time: float)
-signal stats_changed
-
-signal enemy_killed(pos: Vector2, xp_value: int, is_elite: bool)
-signal level_up(level: int)
-signal chest_picked
-signal ability_granted(id: String, new_level: int)
-signal evolution_occurred(new_id: String)
-signal rerolls_changed(count: int)
-
-signal run_started
-signal run_ended(victory: bool)
-signal game_paused(paused: bool)
-
-signal boss_spawned(boss_id: String)
-signal boss_hp_changed(current: float, maximum: float)
-signal boss_died(boss_id: String)
-
-signal shake_requested(strength: float)
-signal hit_stop_requested(duration: float)
-signal damage_dealt(amount: int, crit: bool)
-
-signal language_changed
-signal notify_player(message: String)
+signal sfx_requested(key: String)
+signal music_requested(track: String)
+signal shake_requested(amount: float)
+signal hitstop_requested(duration: float)
+signal toast_requested(text: String)
+signal hp_changed(hp: float, max_hp: float, armor: float)
+signal energy_changed(value: float, max_value: float)
+signal gold_changed(value: int)
+signal weapon_changed(weapon: Dictionary)
+signal skill_cd_changed(ratio: float)
+signal minimap_dirty()
+signal room_cleared()
+signal floor_entered(world_idx: int, floor_idx: int, is_boss: bool)
+signal run_ended(victory: bool, gems: int, gold: int)
+signal net_players_changed(players: Array)
+signal net_room_info(info: Dictionary)
+signal update_available(version: String, url: String)

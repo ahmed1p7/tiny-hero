@@ -1,0 +1,11 @@
+services:
+  relay:
+    build: .
+    image: chaos-stone-relay
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      # HEARTBEAT_INTERVAL_MS: "10000"
+      # HEARTBEAT_TIMEOUT_MS: "30000"

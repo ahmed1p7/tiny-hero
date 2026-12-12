@@ -1,94 +1,77 @@
 extends Node
-## AudioManager - pooled SFX players + looping chiptune music.
-## Autoload name: AudioManager
+## AudioManager autoload - pooled SFX + looping music with dynamic boss switch.
 
-const SFX_NAMES := ["hit", "hurt", "die", "pickup", "coin", "levelup", "card",
-        "shoot", "explosion", "lightning", "chest", "boss", "evolve", "ui"]
-const MUSIC_NAMES := ["music_menu", "music_game"]
-
-var sfx: Dictionary = {}
-var music: Dictionary = {}
-var _sfx_players: Array = []
-var _music_player: AudioStreamPlayer
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _music: AudioStreamPlayer = null
 var _current_track: String = ""
 
+const SFX_DIR := "res://assets/audio/"
+const SFX_KEYS := [
+	"shoot_pistol", "shoot_shotgun", "shoot_laser", "shoot_magic", "shoot_rocket",
+	"slash", "stab", "hit_impact", "hit_crit", "explosion_small", "explosion_big",
+	"enemy_die", "boss_roar", "boss_phase", "pickup_coin", "pickup_weapon", "pickup_gem",
+	"chest_open", "door_open", "door_locked", "freeze", "burn", "shock", "roll",
+	"player_hurt", "player_die", "heal", "skill_cast", "skill_shield", "skill_arrow",
+	"skill_fireball", "skill_turret", "ui_click", "ui_hover", "levelup", "shop_buy",
+	"revive", "step_dirt", "step_snow", "step_metal",
+]
+const QUIET := {"step_dirt": 0.35, "step_snow": 0.35, "step_metal": 0.35,
+	"ui_hover": 0.4, "ui_click": 0.6, "pickup_coin": 0.7}
+
 func _ready() -> void:
-        for n: String in SFX_NAMES:
-                var p: String = "res://assets/audio/" + n + ".wav"
-                if ResourceLoader.exists(p):
-                        sfx[n] = load(p)
-        for n: String in MUSIC_NAMES:
-                var p: String = "res://assets/audio/" + n + ".wav"
-                if ResourceLoader.exists(p):
-                        music[n] = load(p)
-        for i in range(10):
-                var pl := AudioStreamPlayer.new()
-                pl.bus = "Master"
-                add_child(pl)
-                _sfx_players.append(pl)
-        _music_player = AudioStreamPlayer.new()
-        _music_player.bus = "Master"
-        add_child(_music_player)
-        _music_player.finished.connect(_on_music_finished)
-        apply_volumes()
-        EventBus.sfx_requested.connect(play_sfx)
-        EventBus.music_requested.connect(play_music)
-        EventBus.music_stopped.connect(stop_music)
+	for i in range(10):
+		var p := AudioStreamPlayer.new()
+		p.bus = "SFX"
+		add_child(p)
+		_sfx_pool.push_back(p)
+	_music = AudioStreamPlayer.new()
+	_music.bus = "Music"
+	add_child(_music)
+	EventBus.sfx_requested.connect(play)
+	EventBus.music_requested.connect(play_music)
 
-func _on_music_finished() -> void:
-        if _music_player.stream != null:
-                _music_player.play()
-
-func play_sfx(name: String, pitch_jitter: float = 0.08) -> void:
-        if not sfx.has(name):
-                return
-        var vol: float = SaveManager.get_setting("sfx", 0.9)
-        if vol <= 0.01:
-                return
-        var pl: AudioStreamPlayer = null
-        for p in _sfx_players:
-                if not p.playing:
-                        pl = p
-                        break
-        if pl == null:
-                pl = _sfx_players[0]
-        pl.stream = sfx[name]
-        pl.volume_db = linear_to_db(clampf(vol, 0.001, 1.0))
-        pl.pitch_scale = 1.0 + randf_range(-pitch_jitter, pitch_jitter)
-        pl.play()
+func play(key: String) -> void:
+	if not SaveManager.get_setting("sfx", true):
+		return
+	if not SFX_KEYS.has(key):
+		return
+	var path := SFX_DIR + key + ".wav"
+	if not ResourceLoader.exists(path):
+		return
+	for p in _sfx_pool:
+		if not p.playing:
+			p.stream = load(path)
+			p.volume_db = linear_to_db(float(QUIET.get(key, 1.0)))
+			p.play()
+			return
+	# all busy: steal the first
+	_sfx_pool[0].stream = load(path)
+	_sfx_pool[0].play()
 
 func play_music(track: String) -> void:
-        if track == _current_track and _music_player.playing:
-                return
-        if not music.has(track):
-                return
-        _current_track = track
-        _music_player.stream = music[track]
-        _music_player.volume_db = linear_to_db(clampf(SaveManager.get_setting("music", 0.7), 0.001, 1.0))
-        _music_player.play()
+	if _current_track == track and _music.playing:
+		return
+	_current_track = track
+	if track == "" or not SaveManager.get_setting("music", true):
+		_music.stop()
+		return
+	var path := SFX_DIR + track + ".ogg"
+	if not ResourceLoader.exists(path):
+		path = SFX_DIR + track + ".wav"
+	if not ResourceLoader.exists(path):
+		return
+	_music.stream = load(path)
+	if _music.stream is AudioStreamOggVorbis:
+		_music.stream.loop = true
+	elif _music.stream is AudioStreamWAV:
+		_music.stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	_music.volume_db = -6.0
+	_music.play()
 
 func stop_music() -> void:
-        _music_player.stop()
-        _current_track = ""
+	_current_track = ""
+	_music.stop()
 
-## Stops every pooled SFX player - used when leaving scenes quickly or on
-## app exit so no stream playback is still "in use" during teardown.
-## Clearing the stream reference releases the internal AudioStreamPlayback.
 func stop_all_sfx() -> void:
-        for p in _sfx_players:
-                p.stop()
-                p.stream = null
-
-func apply_volumes() -> void:
-        var mv: float = SaveManager.get_setting("music", 0.7)
-        if _music_player != null:
-                _music_player.volume_db = linear_to_db(clampf(mv, 0.001, 1.0)) if mv > 0.01 else -80.0
-                if mv <= 0.01:
-                        _music_player.stop()
-
-func set_music_volume(v: float) -> void:
-        SaveManager.set_setting("music", v)
-        apply_volumes()
-
-func set_sfx_volume(v: float) -> void:
-        SaveManager.set_setting("sfx", v)
+	for p in _sfx_pool:
+		p.stop()

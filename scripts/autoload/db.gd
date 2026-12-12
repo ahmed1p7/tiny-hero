@@ -1,73 +1,78 @@
 extends Node
-## DB - central content database + localization + input registration.
-## Autoload name: DB
+## DB autoload - content database + string helper. Order: SaveManager, DB, SpriteDB, ...
 
-var abilities: Dictionary = {}      # id -> AbilityData
-var enemies: Dictionary = {}        # id -> EnemyData
-var characters: Dictionary = {}     # id -> CharacterData
-var maps: Dictionary = {}            # id -> MapData
-var shop_items: Array = []          # array of shop Dictionaries
-var sheet_layout: Dictionary = {}   # sheet id -> {cell, cols, rows}
-var _strings: ContentStrings = null
-
-const RARITY_COLORS := {
-        "common": Color("#f7f3e8"), "rare": Color("#7ec4e8"),
-        "epic": Color("#9b59d0"), "legendary": Color("#f7d154"),
-}
-
-func _init() -> void:
-        _register_input()
+var strings: Dictionary = {}
+var characters: Array = []
+var weapons: Array = []
+var enemies: Array = []
+var bosses: Array = []
+var worlds: Array = []
+var sheet_layout: Dictionary = {}
 
 func _ready() -> void:
-        for a in ContentAbilities.new().build():
-                abilities[a.id] = a
-        for e in ContentEnemies.new().build():
-                enemies[e.id] = e
-        for c in ContentCharacters.new().build():
-                characters[c.id] = c
-        for m in ContentMaps.new().build():
-                maps[m.id] = m
-        shop_items = ContentShop.new().build()
-        _strings = ContentStrings.new()
+	strings = ContentStrings.build()
+	characters = ContentCharacters.build()
+	weapons = ContentWeapons.build()
+	enemies = ContentEnemies.build()
+	bosses = ContentEnemies.build_bosses()
+	worlds = ContentWorlds.build()
+	_build_sheet_layout()
 
-        # 32px entities: 8 cols x 4 rows (idle x4, walk x6, attack x2 + hurt x2)
-        for id in ["knight", "mage", "hunter", "slime", "bat", "skeleton", "orc", "ghost", "warlock"]:
-                sheet_layout[id] = {
-                        "cell": 32, "cols": 8, "rows": 4,
-                        "anims": {"idle": [4, 0, 0], "walk": [6, 1, 0], "attack": [2, 2, 0], "hurt": [2, 2, 2]},
-                }
-        # bosses: 2x2 sheets - spider/golem/giant at 96px, dragon at 128px
-        for id in ["spider_queen", "sand_golem", "frost_giant"]:
-                sheet_layout[id] = {"cell": 96, "cols": 2, "rows": 2, "anims": {"idle": [2, 0, 0], "attack": [2, 1, 0]}}
-        sheet_layout["ancient_dragon"] = {"cell": 128, "cols": 2, "rows": 2, "anims": {"idle": [2, 0, 0], "attack": [2, 1, 0]}}
+func _build_sheet_layout() -> void:
+	# heroes: 8x3 (idle 0-3, attack 4-5, hurt 6-7 | walk 0-7 | roll 0-3, dead 4-5, skill 6-7)
+	for id in ["knight", "ranger", "wizard", "engineer"]:
+		sheet_layout[id] = {
+			"cell": 16, "cols": 8, "rows": 3,
+			"anims": {"idle": [4, 0, 0], "attack": [2, 0, 4], "hurt": [2, 0, 6],
+				"walk": [8, 1, 0], "roll": [4, 2, 0], "dead": [2, 2, 4], "skill": [2, 2, 6]},
+		}
+	# enemies: single row 8 cells (walk 0-3, attack 4-5, hurt 6)
+	for e in enemies:
+		sheet_layout[e["sheet"]] = {
+			"cell": 16, "cols": 8, "rows": 1,
+			"anims": {"walk": [4, 0, 0], "attack": [2, 0, 4], "hurt": [2, 0, 6]},
+		}
+	# bosses: 1 row, 5 cells (idle 0-1, attack 2-3, hurt 4)
+	for b in bosses:
+		sheet_layout[b["sheet"]] = {
+			"cell": b["cell"], "cols": 5, "rows": 1,
+			"anims": {"idle": [2, 0, 0], "attack": [2, 0, 2], "hurt": [1, 0, 4]},
+		}
+
+func lang_idx() -> int:
+	return 0 if lang() == "ar" else 1
 
 func l(key: String) -> String:
-        var lang := "ar"
-        if SaveManager != null:
-                lang = SaveManager.get_setting("language", "ar")
-        if _strings == null:
-                return key
-        return _strings.get_str(key, lang)
+	var lang := "ar"
+	if SaveManager != null:
+		lang = str(SaveManager.get_setting("language", "ar"))
+	if not strings.has(key):
+		return key
+	return strings[key][0] if lang == "ar" else strings[key][1]
 
-func is_ar() -> bool:
-        return SaveManager.get_setting("language", "ar") == "ar"
+func lang() -> String:
+	return str(SaveManager.get_setting("language", "ar")) if SaveManager != null else "ar"
 
-func rarity_color(rarity: String) -> Color:
-        return RARITY_COLORS.get(rarity, Color.WHITE)
+func weapon_by_id(id: String) -> Dictionary:
+	for w in weapons:
+		if w["id"] == id:
+			return w
+	return {}
 
-func align() -> int:
-        return HORIZONTAL_ALIGNMENT_RIGHT if is_ar() else HORIZONTAL_ALIGNMENT_LEFT
+func enemy_by_id(id: String) -> Dictionary:
+	for e in enemies:
+		if e["id"] == id:
+			return e
+	return {}
 
-func _register_input() -> void:
-        var defs := {
-                "move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-                "move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-                "pause": [KEY_ESCAPE, KEY_P], "ultimate": [KEY_SPACE, KEY_Q],
-        }
-        for action in defs.keys():
-                if not InputMap.has_action(action):
-                        InputMap.add_action(action)
-                for k in defs[action]:
-                        var ev := InputEventKey.new()
-                        ev.physical_keycode = k
-                        InputMap.action_add_event(action, ev)
+func boss_by_id(id: String) -> Dictionary:
+	for b in bosses:
+		if b["id"] == id:
+			return b
+	return {}
+
+func char_by_id(id: String) -> Dictionary:
+	for c in characters:
+		if c["id"] == id:
+			return c
+	return {}

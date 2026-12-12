@@ -1,0 +1,17 @@
+{
+  "name": "chaos-stone-relay",
+  "version": "1.0.0",
+  "description": "Zero-friction WebSocket relay server for Chaos Stone (Godot 4.3 mobile co-op)",
+  "main": "relay.js",
+  "scripts": {
+    "start": "node relay.js",
+    "test": "node test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "ws": "^8.23.2"
+  }
+}

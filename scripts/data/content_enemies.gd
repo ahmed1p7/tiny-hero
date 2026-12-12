@@ -1,70 +1,60 @@
-class_name ContentEnemies
 extends RefCounted
-## Enemy + boss definitions.
+class_name ContentEnemies
+## 12 enemies across 3 worlds + elite rules + 3 bosses.
+## ai: chase | shoot | bomber | summon
+## sheet row layout (single row): walk 0-3, attack 4-5, hurt 6
 
-func build() -> Array:
+static func build() -> Array:
 	var out: Array = []
-
-	# ---------------- REGULAR ENEMIES ----------------
-	out.push_back(_e("slime", "Slime", "الهلام", "slime", 8.0, 22.0, 5.0, 1,
-		"hop", 42.0, 0.0, 1.0, 0.04, Color("#8ec548")))
-	out.push_back(_e("bat", "Bat", "الخفاش", "bat", 6.0, 58.0, 4.0, 1,
-		"sine", 26.0, 25.0, 0.9, 0.03, Color("#9b59d0")))
-	out.push_back(_e("skeleton", "Skeleton", "الهيكل العظمي", "skeleton", 15.0, 28.0, 8.0, 2,
-		"ranged", 22.0, 55.0, 1.0, 0.05, Color("#b7b3c4")))
-	out.push_back(_e("orc", "Orc", "الغول", "orc", 34.0, 30.0, 12.0, 4,
-		"charger", 14.0, 115.0, 1.15, 0.06, Color("#5a9e3c")))
-	out.push_back(_e("ghost", "Ghost", "الشبح", "ghost", 22.0, 24.0, 10.0, 3,
-		"ghost", 12.0, 175.0, 1.0, 0.07, Color("#7ec4e8")))
-	out.push_back(_e("warlock", "Warlock", "المشعوذ", "warlock", 20.0, 20.0, 8.0, 5,
-		"summoner", 8.0, 235.0, 1.0, 0.09, Color("#e884b4")))
-
-	# ---------------- BOSSES ----------------
-	var b1 := _e("spider_queen", "Spider Queen", "ملكة العناكب", "spider_queen", 650.0, 26.0, 18.0, 40,
-		"boss", 0.0, 0.0, 3.0, 1.0, Color("#9b59d0"))
-	b1.is_boss = true
-	b1.boss_patterns = ["dash_charge", "radial_burst", "summon_minions"]
-	b1.boss_interval = 3.8
-	out.push_back(b1)
-
-	var b2 := _e("sand_golem", "Sand Golem", "غول الرمال", "sand_golem", 1400.0, 22.0, 22.0, 60,
-		"boss", 0.0, 0.0, 3.0, 1.0, Color("#e8d19a"))
-	b2.is_boss = true
-	b2.boss_patterns = ["shockwave", "radial_burst", "summon_minions"]
-	b2.boss_interval = 3.6
-	out.push_back(b2)
-
-	var b3 := _e("frost_giant", "Frost Giant", "عملاق الصقيع", "frost_giant", 2200.0, 24.0, 24.0, 80,
-		"boss", 0.0, 0.0, 3.0, 1.0, Color("#cfeef7"))
-	b3.is_boss = true
-	b3.boss_patterns = ["ice_volley", "radial_burst", "shockwave"]
-	b3.boss_interval = 3.4
-	out.push_back(b3)
-
-	var b4 := _e("ancient_dragon", "Ancient Dragon", "التنين القديم", "ancient_dragon", 4200.0, 30.0, 30.0, 150,
-		"boss", 0.0, 0.0, 3.2, 1.0, Color("#f28d35"))
-	b4.is_boss = true
-	b4.boss_patterns = ["spiral_shots", "dash_charge", "radial_burst", "summon_minions", "shockwave"]
-	b4.boss_interval = 2.8
-	out.push_back(b4)
-
+	var E := func(id, ar, en, sheet, ai, hp, speed, dmg, xp, gold, world, bullet_fx):
+		out.push_back({
+			"id": id, "name": [ar, en], "sheet": sheet, "ai": ai,
+			"hp": hp, "speed": speed, "dmg": dmg, "xp": xp, "gold": gold,
+			"world": world, "bullet_fx": bullet_fx,
+		})
+	# ---- world 1: forest & snow
+	E.call("goblin", "عفريت", "Goblin", "goblin", "chase", 24.0, 62.0, 8.0, 2, 3, 0, 0)
+	E.call("archer_skel", "رامي عظمي", "Bone Archer", "archer_skel", "shoot", 20.0, 48.0, 6.0, 3, 4, 0, 6)
+	E.call("ice_slime", "وحش الثلج", "Frost Slime", "ice_slime", "bomber", 16.0, 75.0, 14.0, 3, 4, 0, 10)
+	E.call("shaman", "مشعوذ", "Forest Shaman", "shaman", "summon", 30.0, 40.0, 5.0, 5, 7, 0, 2)
+	# ---- world 2: castles & caverns
+	E.call("skeleton_knight", "فارس هيكلي", "Skeleton Knight", "skeleton_knight", "chase", 42.0, 66.0, 12.0, 4, 6, 1, 0)
+	E.call("necromancer", "استدعاء الأرواح", "Necromancer", "necromancer", "summon", 38.0, 42.0, 7.0, 6, 9, 1, 7)
+	E.call("ghost", "شبح", "Ghost", "ghost", "chase", 26.0, 88.0, 10.0, 4, 5, 1, 0)
+	E.call("frost_archer", "رامي الصقيع", "Frost Archer", "frost_archer", "shoot", 30.0, 52.0, 9.0, 5, 7, 1, 16)
+	# ---- world 3: tech & chaos
+	E.call("robot_soldier", "جندي آلي", "Robot Soldier", "robot_soldier", "shoot", 48.0, 56.0, 11.0, 6, 9, 2, 1)
+	E.call("drone", "طائرة انتحارية", "Kamikaze Drone", "drone", "bomber", 20.0, 105.0, 18.0, 5, 7, 2, 4)
+	E.call("mad_scientist", "طبيب مجنون", "Mad Scientist", "mad_scientist", "summon", 44.0, 46.0, 8.0, 8, 12, 2, 13)
+	E.call("alien", "غريب الفوضى", "Chaos Alien", "alien", "chase", 55.0, 72.0, 14.0, 8, 11, 2, 0)
 	return out
 
-static func _e(id: String, n_en: String, n_ar: String, sheet: String, hp: float, speed: float, dmg: float, xp: int,
-		behavior: String, weight: float, unlock: float, scl: float, coin: float, color: Color) -> EnemyData:
-	var d := EnemyData.new()
-	d.id = id
-	d.name_en = n_en
-	d.name_ar = n_ar
-	d.sheet = sheet
-	d.hp = hp
-	d.speed = speed
-	d.damage = dmg
-	d.xp = xp
-	d.behavior = behavior
-	d.weight = weight
-	d.unlock_time = unlock
-	d.scale = scl
-	d.coin_chance = coin
-	d.color = color
-	return d
+## Elite: red glow, ~1.8x hp, 1.4x dmg, guaranteed gem.
+static func elite_stats(e: Dictionary) -> Dictionary:
+	var s := e.duplicate()
+	s["hp"] = e["hp"] * 1.8
+	s["dmg"] = e["dmg"] * 1.4
+	s["elite"] = true
+	return s
+
+static func build_bosses() -> Array:
+	return [
+		{
+			"id": "mandragora", "name": ["ماندراغورا", "Mandragora"], "sheet": "mandragora",
+			"world": 0, "hp": 420.0, "speed": 0.0, "contact_dmg": 0.0,
+			"attacks": ["spiral", "aimed_burst", "summon"], "phase2": ["spiral_fast", "shockwave", "summon"],
+			"cell": 48,
+		},
+		{
+			"id": "skeleton_king", "name": ["الملك العظمي", "Skeleton King"], "sheet": "skeleton_king",
+			"world": 1, "hp": 560.0, "speed": 34.0, "contact_dmg": 10.0,
+			"attacks": ["fan", "dash", "summon"], "phase2": ["fan_wide", "dash", "summon_fast"],
+			"cell": 48,
+		},
+		{
+			"id": "varkolyn_leader", "name": ["زعيم فالس", "Varkolyn Leader"], "sheet": "varkolyn_leader",
+			"world": 2, "hp": 700.0, "speed": 46.0, "contact_dmg": 12.0,
+			"attacks": ["homing_poison", "lasers", "summon"], "phase2": ["lasers3", "homing_poison", "summon"],
+			"cell": 64,
+		},
+	]
