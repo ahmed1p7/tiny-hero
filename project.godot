@@ -29,13 +29,13 @@ CrashGuard="*res://scripts/autoload/crash_guard.gd"
 
 [display]
 
-window/size/viewport_width=360
-window/size/viewport_height=640
-window/size/window_width_override=540
-window/size/window_height_override=960
+window/size/viewport_width=640
+window/size/viewport_height=360
+window/size/window_width_override=960
+window/size/window_height_override=540
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
-window/handheld/orientation=1
+window/handheld/orientation=0
 
 [rendering]
 

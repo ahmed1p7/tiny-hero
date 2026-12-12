@@ -27,7 +27,8 @@ func _ready() -> void:
 	add_child(hud)
 	fade = ColorRect.new()
 	fade.color = Color(0, 0, 0, 0)
-	fade.size = Vector2(360, 640)
+	fade.size = Vector2(640, 360)
+	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f_layer := CanvasLayer.new()
 	f_layer.layer = 90
 	f_layer.add_child(fade)

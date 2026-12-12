@@ -1,5 +1,10 @@
 extends CanvasLayer
 ## HUD: bars, gold/gems, minimap, virtual joystick + action buttons, toasts, boss bar.
+## Landscape 640x360 layout. All decorative overlays use MOUSE_FILTER_IGNORE
+## so touches reach the action buttons underneath them.
+
+const VW := 640
+const VH := 360
 
 var hp_bar: ColorRect = null
 var hp_back: ColorRect = null
@@ -41,6 +46,7 @@ func _lbl(text: String, size: int, pos: Vector2, col: Color = Color.WHITE) -> La
 	var l := Label.new()
 	l.text = text
 	l.position = pos
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", col)
 	if _font != null:
@@ -53,82 +59,96 @@ func _bar(x: float, y: float, w: float, h: float, col: Color) -> ColorRect:
 	back.position = Vector2(x, y)
 	back.size = Vector2(w, h)
 	back.color = Color(0.12, 0.09, 0.16, 0.9)
+	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(back)
 	var fill := ColorRect.new()
 	fill.position = Vector2(x + 1, y + 1)
 	fill.size = Vector2(w - 2, h - 2)
 	fill.color = col
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(fill)
 	return fill
 
 func _build() -> void:
-	# bars
+	# bars (top-left)
 	hp_bar = _bar(6, 6, 92, 8, Color(0.9, 0.25, 0.3))
 	armor_bar = _bar(6, 17, 60, 6, Color(0.35, 0.6, 0.95))
 	energy_bar = _bar(6, 26, 76, 6, Color(0.4, 0.85, 0.5))
-	gold_lbl = _lbl("0", 11, Vector2(298, 6), Color(1, 0.85, 0.4))
+	# gold & gems (top-right)
+	gold_lbl = _lbl("0", 11, Vector2(566, 6), Color(1, 0.85, 0.4))
 	var coin := TextureRect.new()
 	coin.texture = SpriteDB.icon_tex("coin")
-	coin.position = Vector2(282, 5)
+	coin.position = Vector2(548, 5)
 	coin.scale = Vector2(0.8, 0.8)
+	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(coin)
-	gem_lbl = _lbl("0", 11, Vector2(322, 6), Color(0.5, 0.95, 1))
+	gem_lbl = _lbl("0", 11, Vector2(618, 6), Color(0.5, 0.95, 1))
 	var gem := TextureRect.new()
 	gem.texture = SpriteDB.icon_tex("gem")
-	gem.position = Vector2(306, 5)
+	gem.position = Vector2(600, 5)
 	gem.scale = Vector2(0.8, 0.8)
+	gem.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(gem)
-	# weapon slot
+	# weapon slot (top-left, under bars)
 	weapon_rarity = TextureRect.new()
 	weapon_rarity.texture = SpriteDB.ui_tex(0, 4, 28, 28)
 	weapon_rarity.position = Vector2(8, 34)
 	weapon_rarity.scale = Vector2(0.9, 0.9)
+	weapon_rarity.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(weapon_rarity)
 	weapon_icon = TextureRect.new()
 	weapon_icon.position = Vector2(11, 37)
+	weapon_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(weapon_icon)
-	# boss bar
-	boss_back = _bar(60, 40, 240, 8, Color(0, 0, 0, 0))
+	# boss bar (top-center)
+	boss_back = _bar(200, 40, 240, 8, Color(0, 0, 0, 0))
 	boss_bar = ColorRect.new()
 	boss_bar.color = Color(0.95, 0.3, 0.3)
-	boss_bar.position = Vector2(61, 41)
+	boss_bar.position = Vector2(201, 41)
 	boss_bar.size = Vector2(238, 6)
+	boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(boss_bar)
-	boss_lbl = _lbl("", 10, Vector2(60, 52), Color(1, 0.6, 0.6))
+	boss_lbl = _lbl("", 10, Vector2(200, 52), Color(1, 0.6, 0.6))
 	boss_back.visible = false
 	boss_bar.visible = false
 	boss_lbl.visible = false
-	# toast
-	toast_lbl = _lbl("", 12, Vector2(30, 76))
+	# toast (center)
+	toast_lbl = _lbl("", 12, Vector2(170, 74))
 	toast_lbl.size = Vector2(300, 30)
 	toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	toast_lbl.modulate.a = 0.0
-	# minimap
+	# minimap (top-right, under gold)
 	minimap_root = Control.new()
-	minimap_root.position = Vector2(130, 40)
+	minimap_root.position = Vector2(560, 54)
+	minimap_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(minimap_root)
-	# joystick
+	# joystick (bottom-left)
 	joy_base = Control.new()
-	joy_base.position = Vector2(52, 520)
+	joy_base.position = Vector2(80, 278)
+	joy_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var jb := TextureRect.new()
 	jb.texture = SpriteDB.ui_tex(0, 2, 96, 96, 0, 0)
 	jb.position = Vector2(-48, -48)
+	jb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joy_base.add_child(jb)
 	joy_knob = Control.new()
+	joy_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joy_base.add_child(joy_knob)
 	var kb := TextureRect.new()
 	kb.texture = SpriteDB.ui_tex(4, 2, 40, 40)
 	kb.position = Vector2(-20, -20)
+	kb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joy_knob.add_child(kb)
 	add_child(joy_base)
-	# action buttons
-	_make_button("attack", Vector2(280, 520), 62, Color(1, 1, 1, 0.25), SpriteDB.weapon_tex(0))
-	_make_button("skill", Vector2(218, 556), 48, Color(0.5, 0.8, 1, 0.3), SpriteDB.ui_tex(6, 4, 24, 24))
-	_make_button("roll", Vector2(206, 500), 44, Color(1, 0.8, 0.4, 0.3), SpriteDB.fx_row1(4))
+	# action buttons (bottom-right)
+	_make_button("attack", Vector2(556, 250), 62, Color(1, 1, 1, 0.25), SpriteDB.weapon_tex(0))
+	_make_button("skill", Vector2(494, 292), 48, Color(0.5, 0.8, 1, 0.3), SpriteDB.ui_tex(6, 4, 24, 24))
+	_make_button("roll", Vector2(490, 232), 44, Color(1, 0.8, 0.4, 0.3), SpriteDB.fx_row1(4))
 	skill_cd_overlay = ColorRect.new()
 	skill_cd_overlay.color = Color(0, 0, 0, 0.6)
 	skill_cd_overlay.size = Vector2(48, 48)
+	skill_cd_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	skill_cd_overlay.visible = false
 	if skill_btn != null:
 		skill_btn.add_child(skill_cd_overlay)
@@ -139,14 +159,17 @@ func _make_button(action: String, pos: Vector2, radius: float, tint: Color, icon
 	btn.position = pos
 	btn.size = Vector2(radius, radius)
 	btn.custom_minimum_size = Vector2(radius, radius)
+	btn.add_to_group("touch_btn")
+	btn.set_meta("action", action)
 	var bg := ColorRect.new()
 	bg.color = tint
 	bg.size = Vector2(radius, radius)
-	# round-ish: draw via circle placeholder (ColorRect square is fine with pixel style)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(bg)
 	var ic := TextureRect.new()
 	ic.texture = icon_tex
 	ic.position = Vector2(radius / 2 - 12, radius / 2 - 12)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(ic)
 	btn.gui_input.connect(func(ev): _btn_input(action, ev, btn))
 	add_child(btn)
@@ -183,7 +206,8 @@ func _btn_input(action: String, ev: InputEvent, btn: Control) -> void:
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var t := event as InputEventScreenTouch
-		if t.position.x < 180 and t.position.y > 300:
+		# bottom-left quadrant of the landscape screen is the joystick area
+		if t.position.x < 320 and t.position.y > 180:
 			if t.pressed and _joy_touch == -1:
 				_joy_touch = t.index
 				_joy_center = t.position
@@ -267,7 +291,8 @@ func _build_minimap() -> void:
 		miny = mini(miny, r["gy"]); maxy = maxi(maxy, r["gy"])
 	var w := maxx - minx + 1
 	var h := maxy - miny + 1
-	minimap_root.position = Vector2(180 - w * 8, 42 - h * 8)
+	# anchored top-right (below the gold/gems row)
+	minimap_root.position = Vector2(640 - w * 15 - 8, 54)
 	for r in rooms:
 		var sq := ColorRect.new()
 		var col := Color(0.16, 0.13, 0.22, 0.85)         # unvisited
@@ -280,6 +305,7 @@ func _build_minimap() -> void:
 		if r["id"] == cur["id"]:
 			col = Color(1.0, 0.8, 0.25)
 		sq.color = col
+		sq.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		sq.position = Vector2((r["gx"] - minx) * 15, (r["gy"] - miny) * 15)
 		sq.size = Vector2(12, 12)
 		minimap_root.add_child(sq)
