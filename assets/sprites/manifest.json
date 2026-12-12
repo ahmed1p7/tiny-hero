@@ -1,67 +1,67 @@
 {
  "knight": [
-  64,
-  48
+  256,
+  128
  ],
  "mage": [
-  64,
-  48
+  256,
+  128
  ],
  "hunter": [
-  64,
-  48
+  256,
+  128
  ],
  "slime": [
-  64,
-  48
+  256,
+  128
  ],
  "bat": [
-  64,
-  48
+  256,
+  128
  ],
  "skeleton": [
-  64,
-  48
+  256,
+  128
  ],
  "orc": [
-  64,
-  48
+  256,
+  128
  ],
  "ghost": [
-  64,
-  48
+  256,
+  128
  ],
  "warlock": [
-  64,
-  48
+  256,
+  128
  ],
  "spider_queen": [
-  64,
-  64
+  192,
+  192
  ],
  "sand_golem": [
-  64,
-  64
+  192,
+  192
  ],
  "frost_giant": [
-  64,
-  64
+  192,
+  192
  ],
  "ancient_dragon": [
-  64,
-  64
+  256,
+  256
  ],
  "portrait_knight": [
   42,
-  24
+  26
  ],
  "portrait_mage": [
   42,
-  24
+  26
  ],
  "portrait_hunter": [
   42,
-  24
+  26
  ],
  "icon_sword": [
   16,
@@ -259,6 +259,14 @@
   48,
   48
  ],
+ "vfx_warn_ring": [
+  64,
+  16
+ ],
+ "vfx_warn_zone": [
+  64,
+  64
+ ],
  "light_gradient": [
   128,
   128
@@ -330,6 +338,66 @@
  "prop_skullpile": [
   16,
   8
+ ],
+ "tileset_forest": [
+  512,
+  256
+ ],
+ "tileset_desert": [
+  512,
+  256
+ ],
+ "tileset_ice": [
+  512,
+  256
+ ],
+ "lm_forest_tree": [
+  96,
+  128
+ ],
+ "lm_forest_shroom": [
+  56,
+  64
+ ],
+ "lm_forest_ruins": [
+  72,
+  64
+ ],
+ "lm_forest_obelisk": [
+  36,
+  88
+ ],
+ "lm_forest_gate": [
+  72,
+  84
+ ],
+ "lm_desert_ruins": [
+  72,
+  64
+ ],
+ "lm_desert_obelisk": [
+  36,
+  88
+ ],
+ "lm_desert_gate": [
+  72,
+  84
+ ],
+ "lm_desert_cave": [
+  72,
+  56
+ ],
+ "lm_ice_cave": [
+  72,
+  56
+ ],
+ "lm_ice_monolith": [
+  48,
+  84
+ ],
+ "lm_ice_gate": [
+  72,
+  84
  ],
  "ground_forest": [
   1920,

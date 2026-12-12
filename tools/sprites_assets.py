@@ -1,7 +1,7 @@
 """Tiny Hero - icons, VFX textures, props, grounds (procedural + pixel maps)."""
 from PIL import Image, ImageDraw, ImageFilter
 import random
-from sprites_core import C, rgb, from_map, auto_outline, PALETTE
+from sprites_core import C, rgb, from_map, auto_outline, PALETTE, stable_hash
 
 def canvas(w, h):
     return Image.new("RGBA", (w, h), (0, 0, 0, 0))
@@ -128,6 +128,23 @@ def glow_ring():
     d.ellipse((4, 4, 43, 43), outline=rgb("#f7d154", 130), width=3)
     d.ellipse((8, 8, 39, 39), outline=rgb("#f7d154", 90), width=2)
     return img.filter(ImageFilter.GaussianBlur(1.0))
+
+def warn_ring():
+    """Red pulsing danger decal for boss telegraphs (dash lines / blast zones)."""
+    img = canvas(64, 16)
+    d = ImageDraw.Draw(img)
+    d.ellipse((2, 2, 61, 13), fill=rgb("#d94a4a", 70))
+    d.ellipse((8, 5, 55, 10), fill=rgb("#d94a4a", 60))
+    return img.filter(ImageFilter.GaussianBlur(0.6))
+
+def warn_zone():
+    """Round red danger zone decal (radial bursts / shockwaves)."""
+    img = canvas(64, 64)
+    d = ImageDraw.Draw(img)
+    d.ellipse((2, 2, 61, 61), outline=rgb("#d94a4a", 150), width=3)
+    d.ellipse((10, 10, 53, 53), outline=rgb("#d94a4a", 90), width=2)
+    d.ellipse((22, 22, 41, 41), fill=rgb("#d94a4a", 60))
+    return img.filter(ImageFilter.GaussianBlur(0.7))
 
 def light_gradient():
     size = 128
@@ -532,7 +549,7 @@ GROUND_SPECS = {
 
 def generate_ground(map_id, size=1920, tile=24, seed=7):
     spec = GROUND_SPECS[map_id]
-    rng = random.Random(seed + hash(map_id) % 1000)
+    rng = random.Random(seed + stable_hash(map_id) % 1000)
     img = Image.new("RGBA", (size, size))
     d = ImageDraw.Draw(img)
     n = size // tile
@@ -588,7 +605,7 @@ def map_thumbs():
         img = canvas(48, 32)
         d = ImageDraw.Draw(img)
         d.rectangle((0, 0, 47, 31), fill=C(base))
-        rng = random.Random(hash(mid) % 999)
+        rng = random.Random(stable_hash(mid) % 999)
         for _ in range(40):
             d.point((rng.randint(1, 46), rng.randint(1, 30)), fill=C(light))
         for _ in range(5):

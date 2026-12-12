@@ -8,7 +8,8 @@ extends Node
 ##   3. SKIP heals the player and closes the card screen
 ##   4. evolution fires in BOTH grant orders (active-first and passive-first)
 ##   5. no script errors appear in the output (the CI greps the log)
-
+##   6. every entity/boss sprite sheet matches its declared DB.sheet_layout
+##      size (guards against duplicated characters / blank walk frames)
 const PLAYER_SCENE := preload("res://scenes/player.tscn")
 const CARD_SCRIPT := preload("res://scripts/ui/level_up.gd")
 
@@ -27,6 +28,7 @@ func _ready() -> void:
         await _test_skip_heals_and_closes()
         _test_evolution_active_first()
         _test_evolution_passive_first()
+        _test_sheet_layouts()
         SaveManager.data.shop = shop_backup
         # Give the freed nodes/tweens one more frame so nothing is "still in use",
         # and stop the pooled SFX players (levelup/ui can still be mid-playback).
@@ -34,7 +36,7 @@ func _ready() -> void:
         AudioManager.stop_all_sfx()
         await get_tree().process_frame
         if _failures == 0:
-                print("[TEST] ALL PASS (5/5)")
+                print("[TEST] ALL PASS (6/6)")
                 get_tree().quit(0)
         else:
                 print("[TEST] FAILED: %d check(s)" % _failures)
@@ -129,3 +131,24 @@ func _grant_until_max(id: String) -> void:
                         _failures += 1
                         return
                 GameManager.grant_ability(id)
+
+# ---------------------------------------------------------------- sheet layouts
+
+func _test_sheet_layouts() -> void:
+        var checked: int = 0
+        for id: String in DB.sheet_layout.keys():
+                var path := "res://assets/sprites/" + id + ".png"
+                if not ResourceLoader.exists(path):
+                        _check(false, "sheets: %s is missing its PNG" % id)
+                        continue
+                var tex := load(path) as Texture2D
+                var layout: Dictionary = DB.sheet_layout[id]
+                var want := Vector2i(int(layout["cols"]) * int(layout["cell"]), int(layout["rows"]) * int(layout["cell"]))
+                var got := Vector2i(tex.get_width(), tex.get_height())
+                _check(got == want, "sheets: %s is %dx%d, declared %dx%d" % [id, got.x, got.y, want.x, want.y])
+                checked += 1
+        _check(checked == DB.sheet_layout.size(), "sheets: every declared sheet exists (%d/%d)" % [checked, DB.sheet_layout.size()])
+        # the walk row must stay inside the sheet, otherwise the character
+        # flickers to blank frames while moving (the v1.1.0 stutter bug)
+        var e: Dictionary = DB.sheet_layout["knight"]
+        _check(int(e["anims"]["walk"][1]) * int(e["cell"]) < int(e["rows"]) * int(e["cell"]), "sheets: walk row inside the knight sheet")

@@ -12,15 +12,11 @@ from PIL import Image
 
 from sprites_core import (
     PALETTE, C, rgb, from_map, squash_y, squash_x_y, shift_bottom, bob_up,
-    auto_outline, shadow_ellipse,
-    KNIGHT, KNIGHT_ATTACK, KNIGHT_COLORS, MAGE, MAGE_ATTACK, MAGE_COLORS,
-    HUNTER, HUNTER_ATTACK, HUNTER_COLORS,
-    SLIME, SLIME_COLORS, BAT, BAT_COLORS, SKELETON, SKELETON_COLORS,
-    ORC, ORC_COLORS, GHOST, GHOST_COLORS, WARLOCK, WARLOCK_COLORS,
-    SPIDER, SPIDER_COLORS, GOLEM, GOLEM_COLORS, GIANT, GIANT_COLORS,
-    DRAGON, DRAGON_COLORS,
+    auto_outline, shadow_ellipse, tint, recolor_hurt, stable_hash,
 )
 import sprites_assets as A
+import sprites_tiles as T
+import sprites_entities as E
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "sprites")
@@ -50,63 +46,62 @@ def shift_all(img, dx, dy=0):
 
 # ---------------- entity sheets ----------------
 
-def hero_sheet(base_rows, attack_rows, colors):
-    base = from_map(base_rows, colors)
-    attack = from_map(attack_rows, colors)
-    idle = [base, squash_y(base)]
-    walk = [base, bob_up(shift_bottom(base, 1)), base, bob_up(shift_bottom(base, -1))]
-    attack_f = [attack, squash_x_y(attack, 1.12, 0.9)]
-    return sheet([idle, walk, attack_f], 16, 4, 3)
+# 32px entity sheet: 8 cols x 4 rows
+#   row 0: idle x4   row 1: walk x6   row 2: attack x2 + hurt x2   row 3: spare
 
-def enemy_sheet(base_rows, colors, hop=False):
-    base = from_map(base_rows, colors)
-    if hop:
-        idle = [base, squash_x_y(base, 1.15, 0.85)]
-        walk = [base, squash_x_y(base, 1.2, 0.78), base, squash_x_y(base, 0.86, 1.18)]
+def stretch_y(img):
+    w, h = img.size
+    small = img.resize((w, h - 3), Image.NEAREST)
+    tall = small.resize((w, h), Image.NEAREST)
+    return tall
+
+def entity_sheet(idle_img, attack_img, kind="walk"):
+    idle = [idle_img, bob_up(idle_img), squash_y(idle_img), bob_up(squash_y(idle_img))]
+    if kind == "hop":
+        walk = [squash_x_y(idle_img, 1.18, 0.84), idle_img, stretch_y(idle_img),
+                idle_img, squash_x_y(idle_img, 1.18, 0.84), idle_img]
+    elif kind == "flap":
+        walk = [attack_img, idle_img, bob_up(attack_img), bob_up(idle_img),
+                attack_img, idle_img]
     else:
-        idle = [base, squash_y(base)]
-        walk = [base, bob_up(shift_bottom(base, 1)), base, bob_up(shift_bottom(base, -1))]
-    attack = [squash_x_y(base, 1.18, 0.86), squash_x_y(base, 0.9, 1.12)]
-    return sheet([idle, walk, attack], 16, 4, 3)
+        walk = [shift_bottom(idle_img, 3, 8), idle_img, shift_bottom(idle_img, -3, 8),
+                bob_up(idle_img), shift_bottom(idle_img, 3, 8), idle_img]
+    attack_f = [attack_img, squash_x_y(attack_img, 1.1, 0.92)]
+    hurt_f = [recolor_hurt(idle_img), squash_x_y(recolor_hurt(idle_img), 1.12, 0.9)]
+    return sheet([idle, walk, attack_f + hurt_f], 32, 8, 4)
 
-def boss_sheet(base_rows, colors):
-    base = from_map(base_rows, colors)
-    idle = [base, squash_y(base)]
-    lean = shift_all(base, 3, 1)
-    attack = [lean, squash_x_y(lean, 1.08, 0.92)]
-    return sheet([idle, attack], 32, 2, 2)
+def boss_sheet(idle_img, attack_img, cell):
+    idle = [idle_img, squash_y(idle_img)]
+    attack = [attack_img, squash_x_y(attack_img, 1.06, 0.94)]
+    return sheet([idle, attack], cell, 2, 2)
 
 def portraits():
     out = {}
-    for name, rows, colors in [
-        ("knight", KNIGHT, KNIGHT_COLORS),
-        ("mage", MAGE, MAGE_COLORS),
-        ("hunter", HUNTER, HUNTER_COLORS),
-    ]:
-        base = from_map(rows, colors)
-        head = base.crop((1, 1, 15, 9)).resize((42, 24), Image.NEAREST)
-        out["portrait_" + name] = auto_outline(head.resize((42, 24)))
+    for name in ("knight", "mage", "hunter"):
+        base = {"knight": E.paint_knight, "mage": E.paint_mage, "hunter": E.paint_hunter}[name]("idle")
+        head = base.crop((8, 0, 24, 13)).resize((42, 26), Image.NEAREST)
+        out["portrait_" + name] = auto_outline(head)
     return out
 
 def main():
-    print("Tiny Hero sprite generation")
+    print("Tiny Hero sprite generation (v2 - 32px entities, 96-128px bosses)")
     print("palette size:", len(PALETTE))
     # heroes
-    save(hero_sheet(KNIGHT, KNIGHT_ATTACK, KNIGHT_COLORS), "knight")
-    save(hero_sheet(MAGE, MAGE_ATTACK, MAGE_COLORS), "mage")
-    save(hero_sheet(HUNTER, HUNTER_ATTACK, HUNTER_COLORS), "hunter")
-    # enemies
-    save(enemy_sheet(SLIME, SLIME_COLORS, hop=True), "slime")
-    save(enemy_sheet(BAT, BAT_COLORS), "bat")
-    save(enemy_sheet(SKELETON, SKELETON_COLORS), "skeleton")
-    save(enemy_sheet(ORC, ORC_COLORS), "orc")
-    save(enemy_sheet(GHOST, GHOST_COLORS), "ghost")
-    save(enemy_sheet(WARLOCK, WARLOCK_COLORS), "warlock")
-    # bosses
-    save(boss_sheet(SPIDER, SPIDER_COLORS), "spider_queen")
-    save(boss_sheet(GOLEM, GOLEM_COLORS), "sand_golem")
-    save(boss_sheet(GIANT, GIANT_COLORS), "frost_giant")
-    save(boss_sheet(DRAGON, DRAGON_COLORS), "ancient_dragon")
+    save(entity_sheet(E.paint_knight("idle"), E.paint_knight("attack")), "knight")
+    save(entity_sheet(E.paint_mage("idle"), E.paint_mage("attack")), "mage")
+    save(entity_sheet(E.paint_hunter("idle"), E.paint_hunter("attack")), "hunter")
+    # enemies (each with a signature motion style)
+    save(entity_sheet(E.paint_slime("idle"), E.paint_slime("attack"), "hop"), "slime")
+    save(entity_sheet(E.paint_bat("idle"), E.paint_bat("attack"), "flap"), "bat")
+    save(entity_sheet(E.paint_skeleton("idle"), E.paint_skeleton("attack")), "skeleton")
+    save(entity_sheet(E.paint_orc("idle"), E.paint_orc("attack")), "orc")
+    save(entity_sheet(E.paint_ghost("idle"), E.paint_ghost("attack")), "ghost")
+    save(entity_sheet(E.paint_warlock("idle"), E.paint_warlock("attack")), "warlock")
+    # bosses (96px + 128px dragon)
+    save(boss_sheet(E.paint_spider_queen(96, "idle"), E.paint_spider_queen(96, "attack"), 96), "spider_queen")
+    save(boss_sheet(E.paint_sand_golem(96, "idle"), E.paint_sand_golem(96, "attack"), 96), "sand_golem")
+    save(boss_sheet(E.paint_frost_giant(96, "idle"), E.paint_frost_giant(96, "attack"), 96), "frost_giant")
+    save(boss_sheet(E.paint_ancient_dragon(128, "idle"), E.paint_ancient_dragon(128, "attack"), 128), "ancient_dragon")
     # portraits
     for name, img in portraits().items():
         save(img, name)
@@ -131,6 +126,8 @@ def main():
         ("vfx_spark", A.vfx_spark()),
         ("vfx_shadow", shadow_ellipse(16, 7)),
         ("vfx_glow_ring", A.glow_ring()),
+        ("vfx_warn_ring", A.warn_ring()),
+        ("vfx_warn_zone", A.warn_zone()),
         ("light_gradient", A.light_gradient()),
     ]:
         save(img, name)
@@ -141,7 +138,12 @@ def main():
     # props
     for name, img in A.prop_images().items():
         save(img, name)
-    # grounds
+    # map tilesets (TileMapLayer atlases) + landmark props
+    for mid in ("forest", "desert", "ice"):
+        save(T.build_tileset(mid), "tileset_" + mid)
+    for name, img in T.landmark_images().items():
+        save(img, name)
+    # grounds (legacy baked ground - kept as fallback / thumbnails source)
     for mid in ("forest", "desert", "ice"):
         save(A.generate_ground(mid), "ground_" + mid)
     # map thumbs
