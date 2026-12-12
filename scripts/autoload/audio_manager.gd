@@ -30,6 +30,22 @@ func _ready() -> void:
 	EventBus.sfx_requested.connect(play)
 	EventBus.music_requested.connect(play_music)
 
+# Stop and release every stream before engine teardown: an AudioStreamPlayer
+# that is destroyed while still playing leaks its AudioStreamPlayback (and
+# keeps the underlying .ogg/.wav resources "in use at exit"). PREDELETE runs
+# when the autoload is freed during teardown, whatever quit path was used.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_release_streams()
+
+func _release_streams() -> void:
+	if _music != null:
+		_music.stop()
+		_music.stream = null
+	for p in _sfx_pool:
+		if p != null:
+			p.stream = null
+
 func play(key: String) -> void:
 	if not SaveManager.get_setting("sfx", true):
 		return
@@ -75,3 +91,10 @@ func stop_music() -> void:
 func stop_all_sfx() -> void:
 	for p in _sfx_pool:
 		p.stop()
+
+## Prepare a clean shutdown: stops the looping music. In-flight one-shot
+## SFX are NOT interrupted (calling stop() on a playing WAV leaks its
+## AudioStreamPlayback in Godot 4.3), so callers must wait a couple of seconds
+## after this for the last SFX to ring out before quitting.
+func stop_all() -> void:
+	stop_music()
