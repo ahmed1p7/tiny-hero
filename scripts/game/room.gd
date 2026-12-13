@@ -228,7 +228,11 @@ func _on_door_zone(d: String, body: Node) -> void:
 	if _door_cooldown.get(d, -1) == Engine.get_physics_frames():
 		return
 	_door_cooldown[d] = Engine.get_physics_frames()
-	door_used.emit(d)
+	# Deferred: body_entered runs inside the physics flush, and the
+	# room rebuild in game.gd._use_door() cannot touch Area2D nodes while
+	# queries are still being flushed ("Can't change this state while flushing
+	# queries" error spam on every door touch).
+	call_deferred("emit_signal", "door_used", d)
 
 # ---------------------------------------------------------------- props
 func _build_props() -> void:
@@ -357,7 +361,7 @@ func populate(is_boss: bool) -> void:
 		"boss":
 			locked = true
 			_spawn_boss()
-	_refresh_door_visuals()
+	_apply_door_locks()
 	EventBus.minimap_dirty.emit()
 
 func _spawn_wave() -> void:
@@ -398,6 +402,7 @@ func on_enemy_died(_e: Node2D, _net_id: int = 0) -> void:
 		# second wave in later floors
 		if str(room_data["kind"]) == "combat" and difficulty > 1.6 and enemies_spawned < max_enemies:
 			locked = true
+			_apply_door_locks()
 			get_tree().create_timer(0.8).timeout.connect(func(): _spawn_wave())
 
 func on_boss_died() -> void:
@@ -411,13 +416,19 @@ func _unlock() -> void:
 	EventBus.toast_requested.emit(DB.l("room_clear"))
 	for d in _door_bodies.values():
 		d.visible = false
-	_refresh_door_visuals()
+	_apply_door_locks()
 	cleared.emit()
 
-## Show the closed slab while the room is locked, open passage once cleared.
-func _refresh_door_visuals() -> void:
-	for d in _door_visuals.keys():
-		_door_visuals[d].visible = locked
+## Bars and closed slabs appear on every door while the room is locked and
+## vanish once it opens, so the exit state is readable at a glance.
+func _apply_door_locks() -> void:
+	for d in _door_bodies.keys():
+		var bar: Node2D = _door_bodies[d]
+		if is_instance_valid(bar):
+			bar.visible = locked
+		var slab: Node2D = _door_visuals.get(d)
+		if slab != null and is_instance_valid(slab):
+			slab.visible = locked
 
 func alive_enemies() -> int:
 	return enemies_alive

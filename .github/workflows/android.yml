@@ -101,6 +101,19 @@ jobs:
             exit 1
           fi
 
+      - name: Door regression test
+        run: |
+          set -euo pipefail
+          godot --headless --path . res://tests/door_test.tscn --quit-after 1800 2>&1 | tee door.log
+          if grep -qE "SCRIPT ERROR|\[DOOR\] FAIL|\[DOOR\] RESULT: FAIL" door.log; then
+            echo "::error::Door regression test failed - see the log above"
+            exit 1
+          fi
+          if ! grep -q "\[DOOR\] RESULT: PASS" door.log; then
+            echo "::error::Door regression test did not pass (no RESULT marker)"
+            exit 1
+          fi
+
   # ---------------------------------------------------------------------
   # Build a signed APK and publish it as a GitHub Release.
   # ---------------------------------------------------------------------
