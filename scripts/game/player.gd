@@ -33,6 +33,15 @@ var remote_target: Vector2 = Vector2.ZERO    # for net players
 
 func _ready() -> void:
 	add_to_group("player")
+	# Physics presence: door / chest / shop / fountain zones are Area2D bodies,
+	# so the player needs a collision shape for their body_entered signals
+	# to fire at all. Without it no door ever opens (all combat stays manual
+	# distance checks and is unaffected).
+	var col := CollisionShape2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 8.0
+	col.shape = circle
+	add_child(col)
 	var char_data: Dictionary = GameManager.hero_data()
 	# net players use their own char id
 	var cd := char_data

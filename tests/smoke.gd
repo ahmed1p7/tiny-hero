@@ -79,5 +79,11 @@ func _ready() -> void:
 	else:
 		print("[SMOKE] co-op: relay unreachable (skipped)")
 	Net.reset()
+	# clean shutdown: stop the music, then give the headless audio thread ~2.5 s
+	# to consume the last SFX and release its playback (interrupting a playing
+	# WAV leaks its AudioStreamPlayback in Godot 4.3)
+	AudioManager.stop_all()
+	for _i in range(150):
+		await get_tree().process_frame
 	print("[SMOKE] DONE")
 	get_tree().quit(0)
