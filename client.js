@@ -21,7 +21,7 @@ stick.onpointerdown=e=>{touchStick=true;stick.setPointerCapture(e.pointerId);sti
 $("fire").onpointerdown=e=>{fire=true;$("fire").setPointerCapture(e.pointerId)};$("fire").onpointerup=()=>fire=false;$("fire").onpointercancel=()=>fire=false;
 $("skill").onpointerdown=()=>skill=true;$("skill").onpointerup=()=>skill=false;$("skill").onpointerleave=()=>skill=false;
 cv.onpointermove=e=>{let p=state.players.find(x=>x.id===myId);if(!p)return;let r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*600;aim=Math.atan2(y-p.y,x-p.x);};
-cv.onclick=()=>{if(!("ontouchstart" in window)){}};
+cv.onclick=()=>{if(!("ontouchstart"in window)){}};
 function draw(){
  const w=state.world||{floor:"#263d32",wall:"#15251f",accent:"#7acb83",enemy:"#b65b55"};
  c.fillStyle=w.floor;c.fillRect(0,0,800,600);
