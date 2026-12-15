@@ -1,15 +1,3 @@
-# Godot editor cache
-.godot/
-
-# Local exports
-builds/
-*.apk
-*.aab
-
-# Decoded binary keystore (the text version android/keystore.b64 is what gets committed)
-android/*.keystore
-android/*.jks
-
-# OS junk
+node_modules/
+*.log
 .DS_Store
-Thumbs.db
